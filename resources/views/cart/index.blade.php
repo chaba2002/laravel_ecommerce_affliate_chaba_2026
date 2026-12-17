@@ -95,7 +95,7 @@
 
                     <a href="{{ route('checkout') }}" 
                        class="block text-center bg-green-600 hover:bg-green-700 text-white py-4 rounded-2xl mt-8 font-semibold text-lg transition">
-                        {{ __('Endelea na Malipo') }}
+                        {{ __('Endelea') }}
                     </a>
 
                     <a href="{{ route('products.index') }}" 
