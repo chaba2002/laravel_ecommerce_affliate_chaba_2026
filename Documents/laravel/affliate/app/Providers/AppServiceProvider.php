@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 use App\Models\Setting;
+use App\Models\Order;
+use App\Observers\OrderObserver;
 use Illuminate\Support\Facades\View;
 
 
@@ -29,6 +31,8 @@ class AppServiceProvider extends ServiceProvider
         } catch (\Exception $e) {
             View::share('settings', []);
         }
+
+        Order::observe(OrderObserver::class);
     }
 
 }

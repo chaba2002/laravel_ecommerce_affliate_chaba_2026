@@ -380,6 +380,45 @@
                 </div>
             </div>
 
+            {{-- SEHEMU: Muonekano wa Navbar --}}
+<div class="card mt-4">
+    <div class="card-header bg-light">
+        <h5 class="mb-0"><i class="fas fa-paint-brush mr-2 text-primary"></i> Muonekano wa Navbar</h5>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            @php
+                $navFields = [
+                    'nav_bg'              => ['Background ya Navbar', '#ffffff'],
+                    'nav_link_bg'         => ['Rangi ya Kiboksi cha Link', '#dcfce7'],
+                    'nav_link_text'       => ['Rangi ya Maandishi ya Link', '#166534'],
+                    'nav_link_hover_bg'   => ['Kiboksi (Hover / Active)', '#16a34a'],
+                    'nav_link_hover_text' => ['Maandishi (Hover / Active)', '#ffffff'],
+                    'logo_ring_color'     => ['Rangi ya Ring ya Logo', '#16a34a'],
+                ];
+            @endphp
+
+            @foreach($navFields as $key => [$label, $default])
+                <div class="col-md-4">
+                    <div class="form-group">
+                        <label>{{ $label }}</label>
+                        <div class="input-group">
+                            <input type="color" id="{{ $key }}_picker"
+                                   class="form-control form-control-sm p-0 border-0" style="height:38px; cursor:pointer"
+                                   value="{{ $settings[$key] ?? $default }}"
+                                   oninput="document.getElementById('{{ $key }}_text').value=this.value">
+                            <input type="text" id="{{ $key }}_text" name="{{ $key }}" class="form-control"
+                                   value="{{ old($key, $settings[$key] ?? $default) }}"
+                                   oninput="document.getElementById('{{ $key }}_picker').value=this.value">
+                        </div>
+                    </div>
+                </div>
+            @endforeach
+        </div>
+        <small class="text-muted">Tip: Logo itaonekana kwenye duara lenye ring ya rangi hapo juu, hata kama ina background nyeupi.</small>
+    </div>
+</div>
+
         </div> {{-- mwisho wa col-md-8 --}}
 
         {{-- ===== KULIA: COL-MD-4 ===== --}}

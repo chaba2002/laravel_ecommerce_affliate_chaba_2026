@@ -1,6 +1,8 @@
 <?php
 
 namespace App\Models;
+use Illuminate\Support\Facades\Storage;
+use App\Models\ProductImage;
 
 use Illuminate\Database\Eloquent\Model;
 
@@ -26,6 +28,8 @@ class Product extends Model
         'hatch_date',
         'chick_age_days',
         'average_weight',
+        'free_delivery',
+        'video',
         'featured'
     ];
 
@@ -36,10 +40,11 @@ class Product extends Model
         'featured' => 'boolean',
         'hatch_date' => 'date',
         'chick_age_days' => 'integer',
+        'free_delivery' => 'boolean',
         'average_weight' => 'decimal:2'
     ];
 
-    protected $appends = ['display_name', 'display_description'];
+    protected $appends = ['display_name', 'display_description', 'video_url'];
 
     public function category()
     {
@@ -96,4 +101,41 @@ class Product extends Model
     {
         return $this->belongsTo(User::class);
     }
+
+        public function getVideoUrlAttribute()
+    {
+        return $this->video ? \Storage::disk('public')->url($this->video) : null;
+    }
+
+    public function getFormattedWeightAttribute(): ?string
+{
+    $raw = trim((string) $this->average_weight);
+    if ($raw === '') {
+        return null;
+    }
+
+    // Toa namba na kipimo (kama kipo): "45g", "1.5 kg", "0,045", "45 gram"
+    if (!preg_match('/(\d+(?:[.,]\d+)?)\s*([a-zA-Z]*)/', $raw, $m)) {
+        return $raw; // si namba, iache kama ilivyo
+    }
+
+    $num  = (float) str_replace(',', '.', $m[1]);
+    $unit = strtolower($m[2]);
+
+    if (in_array($unit, ['g', 'gm', 'gms', 'gram', 'grams', 'gramu'])) {
+        $grams = $num;
+    } elseif (in_array($unit, ['kg', 'kilo', 'kilogram', 'kgs'])) {
+        $grams = $num * 1000;
+    } else {
+        // Hakuna kipimo: 20 au zaidi = gram (mf. 45), chini ya 20 = kg (mf. 1.5)
+        $grams = $num >= 20 ? $num : $num * 1000;
+    }
+
+    $trim = fn ($v, $d) => rtrim(rtrim(number_format($v, $d, '.', ''), '0'), '.');
+
+    return $grams < 1000
+        ? $trim($grams, 1) . ' g'
+        : $trim($grams / 1000, 2) . ' kg';
+}
+
 }

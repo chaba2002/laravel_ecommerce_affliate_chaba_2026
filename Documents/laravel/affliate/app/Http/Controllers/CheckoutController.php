@@ -12,7 +12,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\DB;
-use App\Services\NextSmsService; // Ongeza hii kwa ajili ya SMS Service
 
 class CheckoutController extends Controller
 {
@@ -84,13 +83,14 @@ class CheckoutController extends Controller
         };
     }
 
-    // Ingiza NextSmsService kwenye method ya store
-    public function store(Request $request, NextSmsService $smsService) 
+        public function store(Request $request)
     {
         $rawProvider = $request->input('provider') ?? $request->input('payment_method');
         $provider = $this->mapProvider($rawProvider);
 
-        $needsShipping = $request->has('needs_shipping') ? filter_var($request->input('needs_shipping'), FILTER_VALIDATE_BOOLEAN) : false;
+        $needsShipping = $request->has('needs_shipping')
+            ? filter_var($request->input('needs_shipping'), FILTER_VALIDATE_BOOLEAN)
+            : false;
 
         $request->merge([
             'provider'       => $provider,
@@ -135,68 +135,23 @@ class CheckoutController extends Controller
             $fullAddress .= " ({$request->address_notes})";
         }
 
-        $subtotal = $cart->items->sum(fn($item) => $item->quantity * $item->price);
-        $deliveryFee = 0;
+        // Gharama zote za usafiri zinakokotolewa mahali pamoja
+        $subtotal    = $cart->items->sum(fn($item) => $item->quantity * $item->price);
+        try {
+    $deliveryFee = $this->computeDeliveryFee($cart, $request->region, $needsShipping);
+    } catch (\RuntimeException $e) {
+        return redirect()->back()->withInput()->with('error', $e->getMessage());
+    }
 
-        if ($needsShipping && $request->filled('region')) {
-            $originRegion = Setting::where('key', 'default_origin_region')->value('value') ?? 'Dar es Salaam';
-            $userRegion = trim($request->region);
-            
-            $rate = ShippingRate::whereRaw('LOWER(TRIM(from_region)) = ?', [strtolower(trim($originRegion))])
-                                ->whereRaw('LOWER(TRIM(to_region)) = ?', [strtolower($userRegion)])
-                                ->first();
-
-            if (!$rate) {
-                $rate = ShippingRate::whereRaw('LOWER(TRIM(to_region)) = ?', [strtolower($userRegion)])->first();
-            }
-
-            $baseRate = $rate ? (float) $rate->cost : 0;
-
-            $categoryExtraCost = 0;
-            $categoryTotals = [];
-
-            foreach ($cart->items as $item) {
-                if ($item->product && $item->product->category) {
-                    $cat = $item->product->category;
-                    $catId = $cat->id;
-
-                    if (!isset($categoryTotals[$catId])) {
-                        $categoryTotals[$catId] = [
-                            'qty'              => 0,
-                            'extra_cost'       => (float) ($cat->extra_shipping_cost ?? 0),
-                            'min_qty'          => (int) ($cat->min_qty_for_extra_cost ?? 1),
-                            'threshold'        => (int) ($cat->discount_qty_threshold ?? 0),
-                            'discount_percent' => (float) ($cat->discount_percentage ?? 0),
-                        ];
-                    }
-                    $categoryTotals[$catId]['qty'] += $item->quantity;
-                }
-            }
-
-            foreach ($categoryTotals as $catData) {
-                if ($catData['qty'] >= $catData['min_qty']) {
-                    $catCost = $catData['qty'] * $catData['extra_cost'];
-
-                    if ($catData['threshold'] > 0 && $catData['qty'] >= $catData['threshold'] && $catData['discount_percent'] > 0) {
-                        $discountAmount = $catCost * ($catData['discount_percent'] / 100);
-                        $catCost -= $discountAmount;
-                    }
-
-                    $categoryExtraCost += $catCost;
-                }
-            }
-
-            $deliveryFee = $baseRate + $categoryExtraCost;
-        } else {
+        if (!$needsShipping) {
             $fullAddress .= " [Self Pickup / Kuchukua Mwenyewe]";
         }
 
         $totalAmount = $subtotal + $deliveryFee;
 
         try {
-            // Tumia kutofautisha transaction result (kupata namba ya order)
             $order = DB::transaction(function () use ($request, $cart, $subtotal, $deliveryFee, $totalAmount, $phoneNumber, $provider, $fullAddress) {
-                
+
                 foreach ($cart->items as $item) {
                     $product = $item->product()->lockForUpdate()->first();
 
@@ -224,6 +179,7 @@ class CheckoutController extends Controller
                 $order = Order::create([
                     'order_number'     => 'ORD-' . Str::upper(Str::random(8)),
                     'user_id'          => auth()->id(),
+                    'guest_name'       => auth()->check() ? null : $request->name,
                     'subtotal'         => $subtotal,
                     'delivery_fee'     => $deliveryFee,
                     'total'            => $totalAmount,
@@ -243,35 +199,24 @@ class CheckoutController extends Controller
                         'quantity'              => $item->quantity,
                         'price'                 => $item->price,
                         'total'                 => $item->quantity * $item->price,
-                        'chick_age_at_purchase' => $product->age ?? $product->chick_age_days ?? null, 
-                        'hatch_date'            => $product->hatch_date ?? null, 
-                        'item_specifications'   => $product->weight ?? null, 
+                        'chick_age_at_purchase' => $product->age ?? $product->chick_age_days ?? null,
+                        'hatch_date'            => $product->hatch_date ?? null,
+                        'item_specifications'   => $product->weight ?? null,
                     ]);
-                    
+
                     $item->product()->decrement('stock', $item->quantity);
                 }
 
                 $cart->items()->delete();
 
-                // Rudisha order baada ya transaction
-                return $order; 
+                return $order;
             }, 5);
 
-            // Tuma SMS Hapa (Nje ya Database Transaction)
-            $customerName = auth()->check() ? auth()->user()->name : $request->name;
-            $smsMessage = "Habari {$customerName}, oda yako Namba: {$order->order_number} imepokelewa na ShitaBrand. Tafadhali kamilisha malipo yako. Asante!";
-            
-            try {
-                $smsService->sendSms($phoneNumber, $smsMessage);
-            } catch (\Exception $e) {
-                // Log kosa la SMS lakini usizuie process ya order kuendelea
-                Log::error('SMS Sending Failed: ' . $e->getMessage());
-            }
-
-            // Mwelekeze mteja kwenye malipo
+            // Hakuna SMS hapa. SMS ya malipo inatumwa na PaymentService malipo yakithibitishwa.
+            session()->push('guest_orders', $order->id);
             return redirect()->route('payment.initiate', $order->id)
-                             ->with('success', 'Order imetengenezwa kikamilifu!');
-                             
+                            ->with('success', 'Order imetengenezwa kikamilifu! Tafadhali kamilisha malipo.');
+
         } catch (\Exception $e) {
             Log::error('Checkout Store Error: ' . $e->getMessage());
             return redirect()->back()->withInput()->with('error', $e->getMessage());
@@ -293,77 +238,189 @@ class CheckoutController extends Controller
         return Cart::with('items.product.category')->firstOrCreate(['session_id' => $guestToken]);
     }
 
-    // Njia ya kukokotoa usafiri kupitia JS (AJAX)
-    public function calculateShipping(Request $request)
+     public function calculateShipping(Request $request)
     {
         $cart = $this->getCart();
         if (!$cart || $cart->items->isEmpty()) {
-            return response()->json(['delivery_fee' => 0, 'total' => 0]);
+            return response()->json(['delivery_fee' => 0, 'subtotal' => 0, 'total' => 0, 'free_delivery' => false]);
         }
 
         $cart->load('items.product.category');
-        
-        $needsShipping = $request->has('needs_shipping') ? filter_var($request->input('needs_shipping'), FILTER_VALIDATE_BOOLEAN) : false;
-        $userRegion = trim($request->input('region', ''));
 
-        $deliveryFee = 0;
+        $needsShipping = $request->has('needs_shipping')
+            ? filter_var($request->input('needs_shipping'), FILTER_VALIDATE_BOOLEAN)
+            : false;
 
-        if ($needsShipping && !empty($userRegion)) {
-            $originRegion = Setting::where('key', 'default_origin_region')->value('value') ?? 'Dar es Salaam';
-            
-            $rate = ShippingRate::whereRaw('LOWER(TRIM(from_region)) = ?', [strtolower(trim($originRegion))])
-                                ->whereRaw('LOWER(TRIM(to_region)) = ?', [strtolower($userRegion)])
-                                ->first();
+        $region   = trim((string) $request->input('region', ''));
+        $subtotal = $cart->items->sum(fn($item) => $item->quantity * $item->price);
 
-            if (!$rate) {
-                $rate = ShippingRate::whereRaw('LOWER(TRIM(to_region)) = ?', [strtolower($userRegion)])->first();
-            }
-
-            $baseRate = $rate ? (float) $rate->cost : 0;
-            $categoryExtraCost = 0;
-            $categoryTotals = [];
-
-            foreach ($cart->items as $item) {
-                if ($item->product && $item->product->category) {
-                    $cat = $item->product->category;
-                    $catId = $cat->id;
-
-                    if (!isset($categoryTotals[$catId])) {
-                        $categoryTotals[$catId] = [
-                            'qty'              => 0,
-                            'extra_cost'       => (float) ($cat->extra_shipping_cost ?? 0),
-                            'min_qty'          => (int) ($cat->min_qty_for_extra_cost ?? 1),
-                            'threshold'        => (int) ($cat->discount_qty_threshold ?? 0),
-                            'discount_percent' => (float) ($cat->discount_percentage ?? 0),
-                        ];
-                    }
-                    $categoryTotals[$catId]['qty'] += $item->quantity;
-                }
-            }
-
-            foreach ($categoryTotals as $catData) {
-                if ($catData['qty'] >= $catData['min_qty']) {
-                    $catCost = $catData['qty'] * $catData['extra_cost'];
-
-                    if ($catData['threshold'] > 0 && $catData['qty'] >= $catData['threshold'] && $catData['discount_percent'] > 0) {
-                        $discountAmount = $catCost * ($catData['discount_percent'] / 100);
-                        $catCost -= $discountAmount;
-                    }
-
-                    $categoryExtraCost += $catCost;
-                }
-            }
-
-            $deliveryFee = $baseRate + $categoryExtraCost;
+        try {
+            $deliveryFee = $this->computeDeliveryFee($cart, $region, $needsShipping);
+        } catch (\RuntimeException $e) {
+            return response()->json([
+                'delivery_fee'  => 0,
+                'subtotal'      => $subtotal,
+                'total'         => $subtotal,
+                'free_delivery' => false,
+                'error'         => $e->getMessage(),
+            ], 422);
         }
 
-        $subtotal = $cart->items->sum(fn($item) => $item->quantity * $item->price);
-        $total = $subtotal + $deliveryFee;
-
         return response()->json([
-            'delivery_fee' => $deliveryFee,
-            'subtotal'     => $subtotal,
-            'total'        => $total
+            'delivery_fee'  => $deliveryFee,
+            'subtotal'      => $subtotal,
+            'total'         => $subtotal + $deliveryFee,
+            'free_delivery' => $needsShipping && $region !== '' && $deliveryFee == 0,
         ]);
     }
+
+public function updateShipping(Request $request, Order $order)
+{
+    $request->validate(['needs_shipping' => 'required|boolean']);
+    $this->authorizeOrder($order);
+    abort_if($order->payment_status === 'paid', 422, 'Oda hii imeshalipiwa.');
+
+    $needs = $request->boolean('needs_shipping');
+
+    try {
+        $fee = $needs ? $this->deliveryFeeFor($order) : 0;
+    } catch (\RuntimeException $e) {
+        return response()->json(['message' => $e->getMessage()], 422);
+    }
+
+    $tag = ' [Self Pickup / Kuchukua Mwenyewe]';
+    $address = str_replace($tag, '', $order->shipping_address);
+
+    $order->update([
+        'delivery_fee'     => $fee,
+        'total'            => $order->subtotal + $fee,
+        'shipping_address' => $needs ? $address : $address . $tag,
+    ]);
+
+    return response()->json(['delivery_fee' => $fee, 'total' => $order->total]);
+}
+
+private function deliveryFeeFor(Order $order): float
+{
+    // Anwani inaanza na mkoa: "Mkoa, Wilaya, Kata"
+    $region = trim(Str::before($order->shipping_address, ','));
+
+    $cart = (object) [
+        'id'    => $order->id,
+        'items' => $order->items()->with('product.category')->get(),
+    ];
+
+    return $this->computeDeliveryFee($cart, $region, true);
+}
+
+private function computeDeliveryFee($cart, ?string $region, bool $needsShipping): float
+{
+    $userRegion = trim((string) $region);
+
+    // 1. Self Pickup au mkoa bado haujachaguliwa
+    if (!$needsShipping || $userRegion === '') {
+        return 0;
+    }
+
+    $items = $cart->items->filter(fn($i) => $i->product);
+
+    // 2. Idadi ya bidhaa kwa kila kategoria
+    $qtyByCategory = $items
+        ->filter(fn($i) => $i->product->category)
+        ->groupBy(fn($i) => $i->product->category->id)
+        ->map(fn($g) => $g->sum('quantity'));
+
+    // 3. Bidhaa zinazotozwa usafiri (toa za bure na kategoria zilizofikia kiwango)
+    $chargeable = $items->filter(function ($item) use ($qtyByCategory) {
+        if ($item->product->free_delivery) {
+            return false;
+        }
+
+        $cat = $item->product->category;
+        if ($cat) {
+            $freeQty = (int) ($cat->free_delivery_qty ?? 0);
+            if ($freeQty > 0 && ($qtyByCategory[$cat->id] ?? 0) >= $freeQty) {
+                return false;
+            }
+        }
+
+        return true;
+    });
+
+    if ($chargeable->isEmpty()) {
+        Log::info('Delivery BURE: bidhaa zote ni za bure au kategoria imefikia kiwango', [
+            'cart_id' => $cart->id,
+        ]);
+        return 0;
+    }
+
+    // 4. Sheria ya cart nzima (0 = imezimwa)
+    $subtotal  = $items->sum(fn($i) => $i->quantity * $i->price);
+    $totalQty  = $items->sum('quantity');
+    $minAmount = (float) (Setting::where('key', 'free_delivery_min_amount')->value('value') ?? 0);
+    $minQty    = (int) (Setting::where('key', 'free_delivery_min_qty')->value('value') ?? 0);
+
+    if (($minAmount > 0 && $subtotal >= $minAmount) || ($minQty > 0 && $totalQty >= $minQty)) {
+        Log::info('Delivery BURE: sheria ya cart nzima', [
+            'cart_id' => $cart->id, 'subtotal' => $subtotal, 'qty' => $totalQty,
+            'minAmount' => $minAmount, 'minQty' => $minQty,
+        ]);
+        return 0;
+    }
+
+    // 5. Bei ya msingi kulingana na mkoa
+    $originRegion = Setting::where('key', 'default_origin_region')->value('value') ?? 'Dar es Salaam';
+
+    $rate = ShippingRate::whereRaw('LOWER(TRIM(from_region)) = ?', [strtolower(trim($originRegion))])
+                        ->whereRaw('LOWER(TRIM(to_region)) = ?', [strtolower($userRegion)])
+                        ->first();
+
+    if (!$rate) {
+        $rate = ShippingRate::whereRaw('LOWER(TRIM(to_region)) = ?', [strtolower($userRegion)])->first();
+    }
+
+    if (!$rate) {
+        throw new \RuntimeException("Bei ya usafiri kwenda {$userRegion} haijawekwa. Tafadhali wasiliana nasi au chagua Self Pickup.");
+    }
+
+    $baseRate = (float) $rate->cost;
+
+    // 6. Ongezeko la kategoria (kwa bidhaa zinazotozwa tu)
+    $categoryTotals = [];
+    foreach ($chargeable as $item) {
+        $cat = $item->product->category;
+        if (!$cat) {
+            continue;
+        }
+
+        if (!isset($categoryTotals[$cat->id])) {
+            $categoryTotals[$cat->id] = [
+                'qty'              => 0,
+                'extra_cost'       => (float) ($cat->extra_shipping_cost ?? 0),
+                'min_qty'          => (int) ($cat->min_qty_for_extra_cost ?? 1),
+                'threshold'        => (int) ($cat->discount_qty_threshold ?? 0),
+                'discount_percent' => (float) ($cat->discount_percentage ?? 0),
+            ];
+        }
+        $categoryTotals[$cat->id]['qty'] += $item->quantity;
+    }
+
+    $categoryExtraCost = 0;
+    foreach ($categoryTotals as $c) {
+        if ($c['qty'] < $c['min_qty']) {
+            continue;
+        }
+
+        $catCost = $c['qty'] * $c['extra_cost'];
+
+        if ($c['threshold'] > 0 && $c['qty'] >= $c['threshold'] && $c['discount_percent'] > 0) {
+            $catCost -= $catCost * ($c['discount_percent'] / 100);
+        }
+
+        $categoryExtraCost += $catCost;
+    }
+
+    return $baseRate + $categoryExtraCost;
+}
+
 }

@@ -25,6 +25,7 @@
             return json_last_error() === JSON_ERROR_NONE;
         }
     }
+    
 @endphp
 
 <!DOCTYPE html>
@@ -38,9 +39,15 @@
         $siteTitle = getSettingLang($settings['site_name'] ?? null, 'Leafellow');
         $siteDesc = getSettingLang($settings['site_description'] ?? null, __('Mayai, Kuku & Vifaranga'));
         $defaultImage = !empty($settings['logo']) ? asset('storage/' . $settings['logo']) : asset('images/hero-bg.jpg');
+        $navBg            = $settings['nav_bg']            ?? '#ffffff';
+        $navLinkBg        = $settings['nav_link_bg']       ?? '#dcfce7';
+        $navLinkText      = $settings['nav_link_text']     ?? '#166534';
+        $navLinkHoverBg   = $settings['nav_link_hover_bg'] ?? '#16a34a';
+        $navLinkHoverText = $settings['nav_link_hover_text'] ?? '#ffffff';
+        $logoRing         = $settings['logo_ring_color']   ?? '#16a34a';
     @endphp
 
-    <title>@yield('title', $siteTitle . ' - ' . $siteDesc)}</title>
+    <title>@yield('title', $siteTitle . ' - ' . $siteDesc)</title>
     
     {{-- Open Graph / Social Media Meta Tags za Kawaida --}}
     <meta property="og:site_name" content="{{ $siteTitle }}">
@@ -75,6 +82,43 @@
             background-size: cover;
             background-position: center;
         }
+            :root {
+        --nav-bg: {{ $navBg }};
+        --nav-link-bg: {{ $navLinkBg }};
+        --nav-link-text: {{ $navLinkText }};
+        --nav-link-hover-bg: {{ $navLinkHoverBg }};
+        --nav-link-hover-text: {{ $navLinkHoverText }};
+        --logo-ring: {{ $logoRing }};
+    }
+    .main-nav { background: var(--nav-bg); }
+
+    .nav-pill {
+        background: var(--nav-link-bg);
+        color: var(--nav-link-text);
+        padding: .5rem 1rem;
+        border-radius: .75rem;
+        font-weight: 600;
+        transition: all .2s ease;
+    }
+    .nav-pill:hover,
+    .nav-pill.is-active {
+        background: var(--nav-link-hover-bg);
+        color: var(--nav-link-hover-text);
+    }
+
+    .site-logo {
+        height: 4rem;
+        width: 4rem;
+        border-radius: 9999px;
+        object-fit: contain;      /* badilisha kuwa 'cover' kama unataka ijaze duara */
+        padding: 3px;
+        background: #fff;         /* logo ya PNG isiyo na background nayo itaonekana */
+        border: 3px solid var(--logo-ring);
+        box-shadow: 0 2px 8px rgba(0,0,0,.25);
+    }
+    @media (min-width: 768px) {
+        .site-logo { height: 4.5rem; width: 4.5rem; }
+    }
     </style>
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -83,17 +127,17 @@
 <body class="bg-gray-50 font-sans flex flex-col min-h-screen">
 
     {{-- Navbar --}}
-    <nav class="bg-white shadow-md sticky top-0 z-50">
-        <div class="max-w-7xl mx-auto px-6">
-            <div class="flex justify-between items-center h-16">
+ <nav class="main-nav shadow-md sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-6">
+        <div class="flex justify-between items-center h-24">
 
                 <!-- Logo -->
                 <div class="flex items-center">
                     <a href="{{ route('welcome') }}" class="flex items-center gap-2">
                         @if(!empty($settings['logo']))
-                            <img src="{{ asset('storage/' . $settings['logo']) }}"
-                                 alt="{{ getSettingLang($settings['site_name'] ?? null, 'Leafellow') }}"
-                                 class="h-10 object-contain">
+                           <img src="{{ asset('storage/' . $settings['logo']) }}"
+                                alt="{{ getSettingLang($settings['site_name'] ?? null, 'Leafellow') }}"
+                                class="site-logo">
                         @else
                             <span class="text-2xl font-bold text-green-600 flex items-center gap-2">
                                 <i class="fas fa-leaf"></i>
@@ -104,11 +148,12 @@
                 </div>
 
                 <!-- Menu ya Desktop -->
-                <div class="hidden md:flex items-center gap-8 font-medium">
-                    <a href="{{ route('welcome') }}" class="hover:text-green-600 transition">{{ __('Nyumbani') }}</a>
-                    <a href="{{ route('products.index') }}" class="hover:text-green-600 transition">{{ __('Bidhaa') }}</a>
-                    <a href="{{ route('categories.index') }}" class="hover:text-green-600 transition">{{ __('Kategoria') }}</a>
-                    <a href="{{ route('contact') }}" class="hover:text-green-600 transition">{{ __('Wasiliana Nasi') }}</a> 
+               <div class="hidden md:flex items-center gap-3 text-sm">
+                    <a href="{{ route('welcome') }}" class="nav-pill {{ request()->routeIs('welcome') ? 'is-active' : '' }}">{{ __('Nyumbani') }}</a>
+                    <a href="{{ route('products.index') }}" class="nav-pill {{ request()->routeIs('products.*') ? 'is-active' : '' }}">{{ __('Bidhaa') }}</a>
+                    <a href="{{ route('categories.index') }}" class="nav-pill {{ request()->routeIs('categories.*') ? 'is-active' : '' }}">{{ __('Kategoria') }}</a>
+                    <a href="{{ route('contact') }}" class="nav-pill {{ request()->routeIs('contact') ? 'is-active' : '' }}">{{ __('Wasiliana Nasi') }}</a>
+                    <a href="{{ route('tracking.index') }}" class="nav-pill {{ request()->routeIs('tracking.*') ? 'is-active' : '' }}">{{ __('Fuatilia Mizigo Yako') }}</a>
                 </div>
 
                 <!-- Right Side (Language Switcher, Search, Cart & Auth) -->
@@ -135,6 +180,10 @@
                         <form id="search-box" action="{{ route('search') }}" method="GET" 
                               class="hidden absolute right-0 top-12 w-72 bg-white p-2 rounded-xl shadow-xl border border-gray-100 z-50">
                             <div class="relative">
+                                <label class="flex items-center gap-2 mt-2 px-1 text-xs text-gray-600 cursor-pointer">
+                                    <input type="checkbox" name="free_delivery" value="1" {{ request()->boolean('free_delivery') ? 'checked' : '' }}>
+                                    <i class="fas fa-shipping-fast text-green-600"></i> {{ __('Delivery ya bure tu') }}
+                                </label>
                                 <input 
                                     type="text" 
                                     name="q" 
@@ -209,6 +258,10 @@
                 </a>
                 <a href="{{ route('contact') }}" class="block py-2 hover:text-green-600 transition">
                     <i class="fas fa-envelope mr-2 w-5"></i>{{ __('Wasiliana Nasi') }}
+                </a>
+
+                <a href="{{ route('tracking.index') }}" class="block py-2 hover:text-green-600 transition">
+                    <i class="fas fa-truck mr-2 w-5"></i>{{ __('Fuatilia Mizigo Yako') }}
                 </a>
 
                 <hr class="my-2">

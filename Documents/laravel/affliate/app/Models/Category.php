@@ -18,6 +18,7 @@ class Category extends Model
         'extra_shipping_cost',
         'min_qty_for_extra_cost',
         'discount_qty_threshold',
+        'free_delivery_qty',
         'discount_percentage',
         'status'
     ];

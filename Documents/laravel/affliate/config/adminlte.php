@@ -516,6 +516,16 @@ return [
         'can' => 'vendor',
     ],
 
+      ['header' => 'MSAFIRISHAJI', 'can' => 'access courier dashboard'],
+
+    [
+        'text'   => 'Mizigo Yangu',
+        'route'  => 'courier.deliveries',
+        'icon'   => 'fas fa-fw fa-truck-loading',
+        'active' => ['courier/deliveries*'],
+        'can'    => 'access courier dashboard',
+    ],
+    
     // ====================== CUSTOMER ONLY ======================
     ['header' => 'MY ACCOUNT', 'can' => 'access customer dashboard'],
 

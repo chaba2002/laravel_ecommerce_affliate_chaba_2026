@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Cache;
 use App\Http\Controllers\PaymentController;
+use App\Http\Controllers\Api\PublicProductController;
 
 /*
 |--------------------------------------------------------------------------
@@ -49,3 +50,11 @@ Route::get('/clickpesa/test-token', function () {
 
 // Route ya Checkout/Push Payment kupitia PaymentController
 Route::post('/clickpesa/checkout/{order}', [PaymentController::class, 'processClickPesa'])->name('clickpesa.checkout');
+
+
+
+Route::middleware(['portfolio.token', 'throttle:60,1'])
+    ->prefix('public')
+    ->group(function () {
+        Route::get('/products', [PublicProductController::class, 'index']);
+    });
