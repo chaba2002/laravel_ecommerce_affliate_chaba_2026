@@ -28,6 +28,8 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\ContactController;
+use App\Http\Controllers\TrackingController;
+use App\Http\Controllers\CourierController;
 use App\Http\Controllers\HomeController;
 
 // Admin Controllers
@@ -89,6 +91,8 @@ Route::post('/contact', [ContactController::class, 'store']);
 // ========================
 
 Route::post('/payment/process/{order}', [PaymentController::class, 'processClickPesa'])->name('payment.process');
+Route::post('/payment/{order}/shipping', [CheckoutController::class, 'updateShipping'])
+    ->name('payment.shipping');
 
 Route::post('/payment/clickpesa/callback', [PaymentController::class, 'clickPesaCallback'])
     ->name('clickpesa.callback')
@@ -223,6 +227,7 @@ Route::prefix('admin')->middleware(['auth', 'role:admin|sub-admin'])->name('admi
     Route::get('/addresses', [AdminAddressController::class, 'index'])->name('addresses.index');
     Route::patch('/addresses/{order}/status', [AdminAddressController::class, 'updateStatus'])->name('addresses.update-status');
     Route::patch('/orders/{order}/complete', [AdminOrderController::class, 'complete'])->name('orders.complete');
+    Route::patch('/orders/{order}/assign-courier', [AdminOrderController::class, 'assignCourier'])->name('orders.assign-courier');
     
     Route::get('/withdrawals/{withdrawal}', [WithdrawalController::class, 'adminShow'])->name('withdrawals.show');
     Route::post('/withdrawals/{withdrawal}/approve', [WithdrawalController::class, 'approve'])->name('withdrawals.approve');
@@ -255,7 +260,9 @@ Route::prefix('admin')->middleware(['auth', 'role:admin|sub-admin'])->name('admi
     Route::resource('shipping-rates', ShippingRateController::class)->except(['create', 'show', 'edit']);
     Route::get('category-shipping-rates', [CategoryShippingRateController::class, 'index'])->name('category-shipping-rates.index');
     Route::put('category-shipping-rates/{category}', [CategoryShippingRateController::class, 'update'])->name('category-shipping-rates.update');
-
+    Route::post('shipping-rates/free-delivery', [ShippingRateController::class, 'updateFreeDelivery'])
+    ->name('shipping_rates.free_delivery');
+    
     Route::get('/vendors/withdrawals', [VendorWithdrawalController::class, 'index'])->name('vendors.withdrawals');
     Route::post('/vendors/withdrawals/{withdrawal}/approve', [VendorWithdrawalController::class, 'approve'])->name('vendors.withdrawals.approve');
 });
@@ -283,3 +290,22 @@ Route::get('/clickpesa/test-token', function (ClickPesaService $clickPesa) {
 
 // Route ya kubadilisha lugha
 Route::get('/lang/{locale}', [LanguageController::class, 'switchLanguage'])->name('lang.switch');
+
+Route::post('/log-gps-error', function (Request $request) {
+    Log::error('GPS Frontend Error / Geocoder Failed: ' . json_encode($request->all()));
+    return response()->json(['status' => 'logged']);
+});
+
+// Msafirishaji (courier) — anahitaji kuwa login na kuwa na role 'courier'
+Route::middleware(['auth', 'role:courier'])->prefix('courier')->name('courier.')->group(function () {
+    Route::get('/deliveries', [CourierController::class, 'myDeliveries'])->name('deliveries');
+    Route::post('/orders/{order}/ping', [CourierController::class, 'pingLocation'])->name('ping');
+});
+
+// Ufuatiliaji wa umma — mteja anafuatilia kwa namba ya oda, hauhitaji login
+Route::get('/fuatilia/{orderNumber}', [TrackingController::class, 'show'])->name('tracking.show');
+
+Route::get('/fuatilia', [TrackingController::class, 'index'])->name('tracking.index');
+Route::post('/fuatilia', [TrackingController::class, 'search'])
+    ->middleware('throttle:10,1')
+    ->name('tracking.search');

@@ -8,7 +8,7 @@ class Order extends Model
 {
     protected $fillable = [
     'order_number', 'user_id', 'guest_name', 'affiliate_id', 'subtotal',
-    'delivery_fee', 'total', 'commission_amount', 'payment_status',
+    'delivery_fee', 'total', 'commission_amount', 'payment_status','courier_id',
     'order_status', 'shipping_address', 'phone', 'notes',
     'region', 'district', 'street', 'address_notes',
 ];
@@ -63,5 +63,14 @@ class Order extends Model
         }
 
         return 'Guest';
+    }
+        public function courier()
+    {
+        return $this->belongsTo(User::class, 'courier_id');
+    }
+
+    public function locations()
+    {
+        return $this->hasMany(DeliveryLocation::class);
     }
 }

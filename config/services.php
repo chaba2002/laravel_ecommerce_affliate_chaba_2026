@@ -20,6 +20,10 @@ return [
         'endpoint' => env('MAILGUN_ENDPOINT', 'api.mailgun.net'),
         'scheme' => 'https',
     ],
+    
+    'portfolio' => [
+        'token' => env('PORTFOLIO_API_TOKEN')
+        ],
 
     'postmark' => [
         'token' => env('POSTMARK_TOKEN'),
@@ -35,6 +39,7 @@ return [
     'base_url'  => env('CLICKPESA_BASE_URL', 'https://api.clickpesa.com'),
     'client_id' => env('CLICKPESA_CLIENT_ID'),
     'api_key'   => env('CLICKPESA_API_KEY'),
+    'checksum_key' => env('CLICKPESA_CHECKSUM_KEY'),
 ],
 
 ];

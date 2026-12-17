@@ -13,6 +13,7 @@ class ClickPesaService
     protected string $baseUrl;
     protected string $clientId;
     protected string $apiKey;
+    protected string $checksumKey;
 
     public function __construct()
     {
@@ -21,6 +22,7 @@ class ClickPesaService
         
         $this->clientId = (string) config('services.clickpesa.client_id', env('CLICKPESA_CLIENT_ID'));
         $this->apiKey   = (string) config('services.clickpesa.api_key', env('CLICKPESA_API_KEY'));
+        $this->checksumKey = (string) config('services.clickpesa.checksum_key', env('CLICKPESA_CHECKSUM_KEY'));
     }
 
     private function canonicalize($data)
@@ -41,15 +43,42 @@ class ClickPesaService
 
     private function createChecksum(array $payload): string
     {
-        // Toa checksum na checksumMethod kabla ya ku-hash
+        if ($this->checksumKey === '') {
+            throw new Exception('CLICKPESA_CHECKSUM_KEY haijawekwa kwenye .env');
+        }
+
         unset($payload['checksum'], $payload['checksumMethod']);
 
-        $canonical = $this->canonicalize($payload);
-        $jsonString = json_encode($canonical, JSON_UNESCAPED_SLASHES);
-        
-        return hash_hmac('sha256', $jsonString, $this->apiKey);
+        $canonical  = $this->canonicalize($payload);
+        $jsonString = json_encode($canonical, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+
+        return hash_hmac('sha256', $jsonString, $this->checksumKey);
     }
 
+    /**
+     * Hakiki checksum ya webhook inayotoka ClickPesa.
+     */
+    public function verifyChecksum(array $payload): bool
+    {
+        $received = $payload['checksum'] ?? null;
+        if (!$received || $this->checksumKey === '') {
+            return false;
+        }
+
+        // Jaribu payload nzima (bila checksum), kisha 'data' pekee
+        $candidates = [$payload];
+        if (isset($payload['data']) && is_array($payload['data'])) {
+            $candidates[] = $payload['data'];
+        }
+
+        foreach ($candidates as $candidate) {
+            if (hash_equals($this->createChecksum($candidate), (string) $received)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
     public function getAccessToken(): string
     {
         return Cache::remember('clickpesa_token', 3500, function () {

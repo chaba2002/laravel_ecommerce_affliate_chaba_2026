@@ -8,6 +8,7 @@ use App\Models\ProductImage;
 use App\Models\Category;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Storage;
 
 class ProductController extends Controller
 {
@@ -48,7 +49,9 @@ class ProductController extends Controller
             'chick_age_days'     => 'nullable|string|max:255',
             'average_weight'     => 'nullable|string|max:255',
             'product_attributes' => 'nullable|string',
-            'images.*'           => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+            'images.*'           => 'nullable|image|mimes:jpg,jpeg,png,webp|max:20480',
+            'video'        => 'nullable|file|mimetypes:video/mp4,video/webm|max:20480', // MB 20
+            'remove_video' => 'nullable|boolean',
         ]);
 
         // Kutengeneza Slug ya kipekee bila kugongana
@@ -76,7 +79,12 @@ class ProductController extends Controller
             'average_weight'     => $request->average_weight,
             'product_attributes' => $request->product_attributes,
             'is_active'          => $request->has('is_active'),
+            'free_delivery' => $request->has('free_delivery'),
         ]);
+
+        if ($request->hasFile('video')) {
+    $product->update(['video' => $request->file('video')->store('products/videos', 'public')]);
+}
 
         if ($request->hasFile('images')) {
             foreach ($request->file('images') as $image) {
@@ -117,7 +125,9 @@ class ProductController extends Controller
             'chick_age_days'     => 'nullable|string|max:255',
             'average_weight'     => 'nullable|string|max:255',
             'product_attributes' => 'nullable|string',
-            'images.*'           => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+            'images.*'           => 'nullable|image|mimes:jpg,jpeg,png,webp|max:20480',
+            'video'        => 'nullable|file|mimetypes:video/mp4,video/webm|max:20480', // MB 20
+            'remove_video' => 'nullable|boolean',
         ]);
 
         // Kutengeneza Slug ya kipekee wakati wa update (bila kujihusisha na yenyewe)
@@ -145,7 +155,18 @@ class ProductController extends Controller
             'average_weight'     => $request->average_weight,
             'product_attributes' => $request->product_attributes,
             'is_active'          => $request->has('is_active'),
+            'free_delivery'      => $request->has('free_delivery'),
         ]);
+
+        if ($request->hasFile('video')) {
+            if ($product->video) {
+                Storage::disk('public')->delete($product->video);
+            }
+            $product->update(['video' => $request->file('video')->store('products/videos', 'public')]);
+        } elseif ($request->boolean('remove_video') && $product->video) {
+            Storage::disk('public')->delete($product->video);
+            $product->update(['video' => null]);
+        }
 
         if ($request->hasFile('images')) {
             foreach ($request->file('images') as $image) {
@@ -171,6 +192,7 @@ class ProductController extends Controller
         $product = Product::findOrFail($id);
         
         $newProduct = $product->replicate();
+        $newProduct->video = null;
         $newProduct->parent_id = $product->parent_id ? $product->parent_id : $product->id;
         $newProduct->name = $product->name ;
         $newProduct->slug = Str::slug($newProduct->name) . '-' . time();

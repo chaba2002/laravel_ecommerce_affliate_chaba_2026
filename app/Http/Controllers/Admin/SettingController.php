@@ -62,6 +62,12 @@ class SettingController extends Controller
             'instagram_url'        => 'nullable|url',
             'youtube_url'          => 'nullable|url',
             'whatsapp_number'      => 'nullable|string|max:20',
+            'nav_bg'              => 'nullable|string|max:20',
+            'nav_link_bg'         => 'nullable|string|max:20',
+            'nav_link_text'       => 'nullable|string|max:20',
+            'nav_link_hover_bg'   => 'nullable|string|max:20',
+            'nav_link_hover_text' => 'nullable|string|max:20',
+            'logo_ring_color'     => 'nullable|string|max:20',
 
             // Files
             'logo'                 => 'nullable|image|mimes:png,jpg,jpeg,webp|max:2048',

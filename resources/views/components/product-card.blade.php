@@ -15,6 +15,33 @@
                 </div>
             @endif
 
+            {{-- 🌟 Video Badge --}}
+                       {{-- Badges za juu-kushoto: Usafiri Bure + Video --}}
+            <div class="absolute top-2 left-2 flex flex-col items-start gap-1 z-10">
+
+                @if($product->free_delivery)
+                    <span class="bg-green-600 text-white text-[10px] sm:text-xs font-semibold px-2 py-1 rounded-full flex items-center gap-1 shadow">
+                        <i class="fas fa-shipping-fast text-[10px]"></i>
+                        {{ app()->getLocale() == 'en' ? 'Free Delivery' : 'Usafiri BURE' }}
+                    </span>
+                @elseif(($product->category->free_delivery_qty ?? 0) > 0)
+                    <span class="bg-white/90 text-green-700 border border-green-200 text-[10px] sm:text-xs font-medium px-2 py-1 rounded-full flex items-center gap-1 shadow-sm">
+                        <i class="fas fa-shipping-fast text-[10px]"></i>
+                        {{ app()->getLocale() == 'en'
+                            ? 'Free delivery from ' . $product->category->free_delivery_qty
+                            : 'Bure ukinunua ' . $product->category->free_delivery_qty . '+' }}
+                    </span>
+                @endif
+
+                @if($product->video)
+                    <a href="{{ route('products.show', $product->slug) }}#video"
+                       title="{{ app()->getLocale() == 'en' ? 'Watch video' : 'Tazama video' }}"
+                       class="bg-black/70 hover:bg-black text-white text-[10px] sm:text-xs px-2 py-1 rounded-full flex items-center gap-1 shadow transition">
+                        <i class="fas fa-play text-[10px]"></i> Video
+                    </a>
+                @endif
+            </div>
+
             {{-- Discount Badge --}}
             @if($product->discount_price && $product->discount_price < $product->price)
                 <div class="absolute top-2 right-2 bg-red-500 text-white px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full text-[10px] sm:text-xs font-bold">
@@ -22,14 +49,14 @@
                 </div>
             @endif
 
-            {{-- Stock Badge --}}
-            <div class="absolute top-2 left-2">
+            {{-- Stock Badge (Kama haipo au imebaki chache) --}}
+            <div class="absolute bottom-2 left-2">
                 @if($product->stock <= 0)
-                    <span class="bg-red-600 text-white px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-bold">
+                    <span class="bg-red-600 text-white px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-bold shadow">
                         {{ app()->getLocale() == 'en' ? 'Out of Stock' : 'Haipo' }}
                     </span>
                 @elseif($product->stock <= 5)
-                    <span class="bg-yellow-500 text-white px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-bold">
+                    <span class="bg-yellow-500 text-white px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-bold shadow">
                         {{ app()->getLocale() == 'en' ? 'Low Stock' : 'Imebaki Chache' }}
                     </span>
                 @endif
@@ -62,9 +89,9 @@
                 </p>
             @endif
 
-            @if($product->average_weight)
+            @if($product->formatted_weight)
                 <p class="text-[11px] sm:text-xs text-orange-600 font-medium mb-1.5">
-                    <i class="fas fa-weight-hanging"></i> Uzito: kg {{ $product->average_weight }}
+                    <i class="fas fa-weight-hanging"></i> {{ app()->getLocale() == 'en' ? 'Weight' : 'Uzito' }}: {{ $product->formatted_weight }}
                 </p>
             @endif
 

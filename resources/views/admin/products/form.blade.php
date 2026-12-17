@@ -76,7 +76,7 @@
                 </div>
             </div>
 
-            {{-- Taarifa za Ziada za Mifugo (Vifaranga, Kuku Wakubwa, Incitabor n.k.) --}}
+            {{-- Taarifa za Ziada za Mifugo (Vifaranga, Kuku Wakubwa n.k.) --}}
             <div class="card card-outline card-info mt-3 mb-3">
                 <div class="card-header">
                     <h3 class="card-title font-weight-bold text-dark" style="font-size: 1rem;">
@@ -102,13 +102,11 @@
                         </div>
 
                         {{-- Uzito wa Wastani (Average Weight) --}}
-                        <div class="col-md-3">
                             <div class="form-group">
                                 <label>Uzito wa Wastani</label>
-                                <input type="text" name="average_weight" value="{{ old('average_weight', $product->average_weight ?? '') }}" class="form-control" placeholder="Mfano: 1.5 kg">
+                                <input type="text" name="average_weight" value="{{ old('average_weight', $product->average_weight ?? '') }}" class="form-control" placeholder="Mfano: 45 g au 1.5 kg">
+                                <small class="text-muted">Andika na kipimo (g au kg). Mfumo utaonyesha gram kwa uzito chini ya kilo 1.</small>
                             </div>
-                        </div>
-
                         {{-- Sifa za Ziada (Product Attributes) --}}
                         <div class="col-md-3">
                             <div class="form-group">
@@ -121,11 +119,21 @@
             </div>
 
             <div class="row">
-                <div class="col-md-12">
+                <div class="col-md-6">
                     <div class="form-group">
-                        <label>
+                        <label class="d-block">Hali ya Bidhaa</label>
+                        <label class="font-weight-normal mr-3">
                             <input type="checkbox" name="is_active" value="1" {{ old('is_active', $product->is_active ?? true) ? 'checked' : '' }}>
                             Bidhaa Inaonekana (Active)
+                        </label>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label class="d-block">Uendeshaji wa Usafiri</label>
+                        <label class="font-weight-normal text-success">
+                            <input type="checkbox" name="free_delivery" value="1" {{ old('free_delivery', $product->free_delivery ?? false) ? 'checked' : '' }}>
+                            <i class="fas fa-shipping-fast mr-1"></i> Delivery ya bure kwa bidhaa hii
                         </label>
                     </div>
                 </div>
@@ -152,6 +160,21 @@
                 <input type="file" name="images[]" class="form-control" multiple accept="image/*">
                 <small class="d-block mt-1 text-muted">Max size: 2MB kwa kila picha</small>
             </div>
+
+            <div class="form-group">
+    <label>Video Fupi ya Bidhaa (Si lazima)</label>
+    <input type="file" name="video" class="form-control" accept="video/mp4,video/webm">
+    <small class="d-block mt-1 text-muted">MP4 au WebM, juu ya MB 20, sekunde 15 hadi 45.</small>
+
+    @if(isset($product) && $product->video)
+        <div class="mt-2">
+            <video src="{{ Storage::url($product->video) }}" controls preload="metadata" style="max-width: 320px; border-radius: 8px;"></video>
+            <label class="d-block font-weight-normal text-danger mt-1">
+                <input type="checkbox" name="remove_video" value="1"> Futa video hii
+            </label>
+        </div>
+    @endif
+</div>
 
             <button type="submit" class="btn btn-success mt-3">
                 <i class="fas fa-save"></i> {{ $mode == 'create' ? 'Ongeza Bidhaa' : 'Sasisha Bidhaa' }}
