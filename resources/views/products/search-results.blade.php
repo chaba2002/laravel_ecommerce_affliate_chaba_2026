@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Matokeo ya Utafutaji: ' . $query . ' - Leafellow')
+@section('title', 'Matokeo ya Utafutaji' . ($query !== '' ? ': ' . $query : '') . ' - Leafellow')
 
 @section('content')
 <div class="max-w-7xl mx-auto px-3 sm:px-6 py-6 sm:py-12">
@@ -13,6 +13,16 @@
         <p class="text-sm text-gray-500 mt-1">
             Zimepatikana bidhaa {{ $products->total() }}
         </p>
+
+         <form action="{{ route('search') }}" method="GET" class="mt-4">
+        <input type="hidden" name="q" value="{{ $query }}">
+        <label class="inline-flex items-center gap-2 border rounded-xl px-4 py-2 cursor-pointer bg-white">
+            <input type="checkbox" name="free_delivery" value="1"
+                   {{ $freeDelivery ? 'checked' : '' }} onchange="this.form.submit()">
+            <i class="fas fa-shipping-fast text-green-600"></i>
+            <span class="text-sm font-medium">Delivery ya bure tu</span>
+        </label>
+    </form>
     </div>
 
     {{-- Orodha ya Bidhaa --}}

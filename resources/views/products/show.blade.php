@@ -27,7 +27,7 @@
 <div class="max-w-7xl mx-auto px-6 py-12">
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-12">
         
-        <!-- Product Images -->
+        <!-- Product Images & Video -->
         <div>
             <div class="bg-white rounded-2xl overflow-hidden shadow-lg">
                 @if($product->images?->first())
@@ -48,6 +48,21 @@
                      alt="{{ $product->display_name ?? $product->name }}"
                      class="rounded-xl cursor-pointer hover:ring-2 hover:ring-green-500 h-24 object-cover">
                 @endforeach
+            </div>
+            @endif
+
+            {{-- 🌟 SEHEMU YA VIDEO YA BIDHAA ILIYOWEKWA NA ADMIN --}}
+            @if($product->video)
+            <div class="mt-6 bg-white rounded-2xl shadow-lg p-6 border border-gray-100">
+                <h3 class="font-semibold text-gray-800 mb-3 flex items-center gap-2">
+                    <i class="fas fa-video text-green-600"></i> {{ __('Tazama Video ya Bidhaa') }}
+                </h3>
+                <video src="{{ Storage::url($product->video) }}"
+                       controls playsinline preload="metadata"
+                       @if($product->images?->first()) poster="{{ Storage::url($product->images->first()->image) }}" @endif
+                       class="w-full rounded-xl shadow-inner bg-black max-h-[400px] object-contain">
+                    {{ __('Kivinjari chako hakiwezi kucheza video hii.') }}
+                </video>
             </div>
             @endif
         </div>
@@ -108,9 +123,9 @@
                     </span>
                 @endif
 
-                @if(!empty($product->average_weight))
+                @if(!empty($product->formatted_weight))
                     <span class="bg-orange-50 text-orange-700 border border-orange-200 px-3 py-1 rounded-xl text-sm font-medium flex items-center gap-1.5">
-                        <i class="fas fa-weight-hanging"></i> Uzito: {{ $product->average_weight }} kg
+                        <i class="fas fa-weight-hanging"></i> Uzito: {{ $product->formatted_weight }}
                     </span>
                 @endif
             </div>

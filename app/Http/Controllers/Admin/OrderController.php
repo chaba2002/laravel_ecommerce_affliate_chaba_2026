@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Order;
+use App\Models\User;
 use App\Models\Commission;
 use Illuminate\Http\Request;
 
@@ -64,5 +65,22 @@ public function update(Request $request, Order $order)
     }
 
     return redirect()->back()->with('success', 'Oda imekamilika na kamisheni ya affiliate imeidhinishwa kwa mafanikio!');
+}
+
+public function assignCourier(Request $request, Order $order)
+{
+    $request->validate(['courier_id' => 'required|exists:users,id']);
+
+    // Hakikisha aliyechaguliwa ni msafirishaji kweli (ana role 'courier')
+    $courier = User::role('courier')->findOrFail($request->courier_id);
+
+    $order->update([
+        'courier_id'   => $courier->id,
+        'order_status' => in_array($order->order_status, ['pending', 'confirmed'])
+                            ? 'processing'
+                            : $order->order_status,
+    ]);
+
+    return redirect()->back()->with('success', "Oda #{$order->order_number} imekabidhiwa kwa {$courier->name}.");
 }
 }

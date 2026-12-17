@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Order;
+use App\Models\User;
 use Illuminate\Http\Request;
 
 class AddressController extends Controller
@@ -13,9 +14,15 @@ class AddressController extends Controller
      */
     public function index(Request $request)
     {
-        $query = Order::with(['user', 'items.product'])
-            ->whereIn('order_status', ['pending', 'processing'])
-            ->latest();
+        $query = Order::with(['user', 'items.product', 'courier'])->latest();
+
+        if ($request->status) {
+            $query->where('order_status', $request->status);
+        } else {
+            // Kwa chaguo-msingi ficha zilizokamilika tu
+            $query->whereNotIn('order_status', ['delivered', 'cancelled']);
+        }
+
 
         // Filter kwa mkoa
         if ($request->region) {
@@ -37,7 +44,9 @@ class AddressController extends Controller
         // Mikoa yote iliyopo kwa filter
         $regions = Order::whereNotNull('region')->distinct()->pluck('region');
 
-        return view('admin.addresses.index', compact('orders', 'regions'));
+        $couriers = User::role('courier')->get();
+
+        return view('admin.addresses.index', compact('orders', 'regions', 'couriers'));
     }
 
     /**

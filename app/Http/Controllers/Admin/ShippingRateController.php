@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\ShippingRate;
+use App\Models\Setting;
 use Illuminate\Http\Request;
 
 class ShippingRateController extends Controller
@@ -24,10 +25,26 @@ class ShippingRateController extends Controller
     {
         $rates = ShippingRate::orderBy('from_region')->orderBy('to_region')->paginate(15);
         $regions = $this->getTanzaniaRegions();
+        $freeMinAmount = Setting::where('key', 'free_delivery_min_amount')->value('value') ?? 0;
+        $freeMinQty    = Setting::where('key', 'free_delivery_min_qty')->value('value') ?? 0;
 
-        return view('admin.shipping_rates.index', compact('rates', 'regions'));
+        return view('admin.shipping_rates.index', compact('rates', 'regions', 'freeMinAmount', 'freeMinQty'));
+
     }
 
+    public function updateFreeDelivery(Request $request)
+{
+    $request->validate([
+        'free_delivery_min_amount' => 'nullable|numeric|min:0',
+        'free_delivery_min_qty'    => 'nullable|integer|min:0',
+    ]);
+
+    foreach (['free_delivery_min_amount', 'free_delivery_min_qty'] as $key) {
+        Setting::updateOrCreate(['key' => $key], ['value' => $request->input($key) ?: 0]);
+    }
+
+    return redirect()->back()->with('success', 'Sheria za delivery ya bure zimehifadhiwa!');
+}
     public function store(Request $request)
     {
         $request->validate([
