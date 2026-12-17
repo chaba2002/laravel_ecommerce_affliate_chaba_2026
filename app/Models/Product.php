@@ -106,7 +106,18 @@ class Product extends Model
     {
         return $this->video ? \Storage::disk('public')->url($this->video) : null;
     }
-
+    protected static function booted()
+{
+    static::saved(function () {
+        try {
+            \Illuminate\Support\Facades\Http::withToken(config('services.portfolio.token'))
+                ->timeout(3)
+                ->post('https://portfolio.rodepoultry.co.tz/api/webhooks/store-refresh');
+        } catch (\Throwable $e) {
+            report($e);
+        }
+    });
+}
     public function getFormattedWeightAttribute(): ?string
 {
     $raw = trim((string) $this->average_weight);

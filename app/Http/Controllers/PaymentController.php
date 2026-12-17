@@ -39,6 +39,7 @@ class PaymentController extends Controller
      */
     public function initiate(Order $order)
     {
+        $this->authorizeOrder($order);
         if (auth()->check() && $order->user_id && $order->user_id !== auth()->id()) {
             abort(403);
         }
@@ -55,6 +56,7 @@ class PaymentController extends Controller
      */
     public function processClickPesa(Request $request, Order $order)
     {
+        $this->authorizeOrder($order);
         $request->validate([
             'phone' => 'required|string',
             'provider' => 'nullable|string',
@@ -174,6 +176,7 @@ class PaymentController extends Controller
 
     public function rePay(Order $order)
     {
+        $this->authorizeOrder($order);
         if ($order->payment_status === 'paid') {
             return redirect()->route('orders.show', $order->id)
                 ->with('info', 'Order hii tayari ishalipiwa.');
