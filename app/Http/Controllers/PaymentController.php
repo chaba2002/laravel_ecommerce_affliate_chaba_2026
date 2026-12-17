@@ -62,7 +62,13 @@ class PaymentController extends Controller
             'provider' => 'nullable|string',
         ]);
 
-        $phone = $request->input('phone', $order->phone);
+        $phone = $this->normalizePhone($request->input('phone'));
+
+        if (!$phone) {
+            return response()->json(['message' => 'Namba ya simu si sahihi. Mfano: 0712345678'], 422);
+        }
+
+        $order->update(['phone' => $phone]); // SMS itaenda kwenye namba hii
 
         if ($request->filled('provider')) {
             $order->update(['payment_method' => $request->input('provider')]);

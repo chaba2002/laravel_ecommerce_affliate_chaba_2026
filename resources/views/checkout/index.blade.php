@@ -1,10 +1,10 @@
 @extends('layouts.app')
 
-@section('title', __('Checkout') . ' - Leafellow')
+@section('title', __('Taarifa binafsi') . ' - Leafellow')
 
 @section('content')
 <div class="max-w-7xl mx-auto px-6 py-12">
-    <h1 class="text-4xl font-bold mb-10">{{ __('Checkout') }}</h1>
+    <h1 class="text-4xl font-bold mb-10">{{ __('Taarifa binafsi') }}</h1>
 
     <form action="{{ route('checkout.store') }}" method="POST" id="checkout-form">
         @csrf
@@ -78,7 +78,7 @@
 
                     <div class="relative my-4">
                         <div class="absolute inset-0 flex items-center"><div class="w-full border-t border-gray-200"></div></div>
-                        <div class="relative flex justify-center text-sm"><span class="px-2 bg-white text-gray-500">au jaza wewe mwenyewe hapa chini</span></div>
+                        <div class="relative flex justify-center text-sm"><span class="px-2 bg-white text-gray-500">{{ __('au jaza wewe mwenyewe hapa chini') }}</span></div>
                     </div>
 
                     @auth

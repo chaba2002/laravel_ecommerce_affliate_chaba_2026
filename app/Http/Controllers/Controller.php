@@ -18,4 +18,13 @@ class Controller extends BaseController
 
     abort_unless($owns, 403);
 }
+
+protected function normalizePhone(string $phone): ?string
+{
+    $digits = preg_replace('/\D/', '', $phone);
+
+    return preg_match('/^(?:255)?0?([67]\d{8})$/', $digits, $m)
+        ? '255' . $m[1]
+        : null;
+}
 }

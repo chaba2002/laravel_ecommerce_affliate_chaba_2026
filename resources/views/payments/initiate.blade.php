@@ -16,12 +16,12 @@
     $prefillPhone = $order->phone ?? auth()->user()?->phone;
 
     // Majina kamili ya class ili Tailwind isiyaondoe
-    $providers = [
-        'Mpesa'    => ['M-Pesa', 'peer-checked:border-red-600 peer-checked:bg-red-50'],
-        'Tigo'     => ['Mix by Yas', 'peer-checked:border-blue-600 peer-checked:bg-blue-50'],
-        'Airtel'   => ['Airtel Money', 'peer-checked:border-red-500 peer-checked:bg-red-50'],
-        'Halopesa' => ['HaloPesa', 'peer-checked:border-orange-500 peer-checked:bg-orange-50'],
-    ];
+   $providers = [
+    'Mpesa'    => ['M-Pesa', 'vodacom.png', 'peer-checked:border-red-600 peer-checked:bg-red-50'],
+    'Tigo'     => ['Mix by Yas', 'mixx-by-yas.png', 'peer-checked:border-blue-600 peer-checked:bg-blue-50'],
+    'Airtel'   => ['Airtel Money', 'airtel.png', 'peer-checked:border-red-500 peer-checked:bg-red-50'],
+    'Halopesa' => ['HaloPesa', 'halopesa.png', 'peer-checked:border-orange-500 peer-checked:bg-orange-50'],
+];
 @endphp
 
 <div class="max-w-5xl mx-auto px-4 py-10">
@@ -62,7 +62,7 @@
         {{-- Simu na mtandao --}}
         <div class="lg:col-span-3 lg:order-1 bg-white rounded-3xl shadow-xl border border-gray-100 p-6 space-y-6">
             <div>
-                <label for="phone" class="block text-sm font-semibold text-gray-700 mb-2">{{ __('Namba ya Simu ya Kulipia') }}</label>
+                <label for="phone" class="block text-sm font-semibold text-gray-700 mb-2">{{ __('Namba ya Simu ya Malipo') }}</label>
                 <input type="tel" name="phone" id="phone" required placeholder="0712345678"
                        value="{{ old('phone', $prefillPhone) }}"
                        class="w-full px-4 py-3.5 border-2 border-gray-200 rounded-xl text-lg">
@@ -71,11 +71,12 @@
             <fieldset>
                 <legend class="text-sm font-semibold text-gray-700 mb-2">{{ __('Chagua Mtandao wa Simu') }}</legend>
                 <div class="grid grid-cols-2 gap-3">
-                    @foreach($providers as $value => [$label, $classes])
+                    @foreach($providers as $value => [$label, $image, $classes])
                         <label class="cursor-pointer">
                             <input type="radio" name="provider" value="{{ $value }}" class="peer sr-only" {{ $preselected === $value ? 'checked' : '' }}>
-                            <div class="border-2 border-gray-200 rounded-2xl p-4 text-center font-bold text-gray-800 peer-focus-visible:ring-2 {{ $classes }}">
-                                {{ $label }}
+                            <div class="h-full border-2 border-gray-200 rounded-2xl p-3 flex flex-col items-center gap-2 peer-focus-visible:ring-2 {{ $classes }}">
+                                <img src="{{ asset('images/payments/' . $image) }}" alt="" class="h-12 w-full object-contain">
+                                <span class="text-sm font-bold text-gray-800">{{ $label }}</span>
                             </div>
                         </label>
                     @endforeach
