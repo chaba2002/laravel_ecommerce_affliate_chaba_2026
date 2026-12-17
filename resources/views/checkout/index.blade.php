@@ -180,9 +180,7 @@
 
                 <!-- Payment Method Selection -->
                 <div class="bg-white rounded-2xl shadow p-8 mt-8">
-                    <h2 class="text-2xl font-semibold mb-2">{{ __('Njia ya Malipo (ClickPesa)') }}</h2>
-                    <p class="text-sm text-gray-500 mb-6">{{ __('Chagua mtandao wa simu unaotumia kufanya malipo:') }}</p>
-
+                   
                 
 
                     {{-- 🌟 Kitufe hiki kimeondolewa hapa kwenye simu ili kije kukaa chini ya Order Summary --}}
@@ -200,7 +198,7 @@
                 <div class="block lg:hidden mt-6">
                     <button type="submit"
                             class="w-full bg-green-600 hover:bg-green-700 text-white py-5 rounded-2xl text-xl font-semibold transition shadow-lg">
-                        {{ __('Thibitisha & Lipa') }}
+                        {{ __('Endelea na Malipo') }}
                     </button>
                 </div>
             </div>
