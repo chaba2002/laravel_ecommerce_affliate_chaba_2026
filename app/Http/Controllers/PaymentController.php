@@ -83,26 +83,6 @@ class PaymentController extends Controller
     /**
      * Internal Callback / Manual Simulation Callback
      */
-    public function callback(Request $request)
-    {
-        $result = $this->paymentService->verifyPayment($request);
-
-        if (isset($result['status']) && $result['status'] === 'success') {
-            $orderId = $result['order_id'] ?? $request->input('order_id');
-            $order = Order::find($orderId);
-            
-            if ($order) {
-                $this->clearCustomerCart($order);
-            }
-
-            return redirect()->route('payment.success', $orderId)
-                           ->with('success', 'Malipo yamefanikiwa!');
-        }
-
-        $orderId = $result['order_id'] ?? $request->input('order_id', 0);
-        return redirect()->route('payment.failed', $orderId)
-                       ->with('error', 'Malipo yameshindwa. Jaribu tena.');
-    }
 
     /**
      * Webhook inayopokea majibu ya malipo moja kwa moja kutoka ClickPesa
@@ -162,11 +142,6 @@ class PaymentController extends Controller
 
         return redirect()->back()
                          ->with('success', 'Order imethibitishwa na malipo yamepokelewa.');
-    }
-
-    public function verifyPayment(Request $request)
-    {
-        return $this->paymentService->verifyPayment($request);
     }
 
     public function generateCommission(Order $order)

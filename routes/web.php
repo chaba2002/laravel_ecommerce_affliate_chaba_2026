@@ -99,7 +99,7 @@ Route::post('/payment/clickpesa/callback', [PaymentController::class, 'clickPesa
     ->withoutMiddleware([\App\Http\Middleware\VerifyCsrfToken::class]); // Ondoa CSRF kwa ajili ya external Webhook
 
 Route::get('/payment/{order}/initiate', [PaymentController::class, 'initiate'])->name('payment.initiate');
-Route::post('/payment/callback', [PaymentController::class, 'callback'])->name('payment.callback');
+
 Route::get('/payment/success/{order}', [PaymentController::class, 'success'])->name('payment.success');
 Route::get('/payment/failed/{order}', [PaymentController::class, 'failed'])->name('payment.failed');
 
