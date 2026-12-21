@@ -35,7 +35,7 @@ class PaymentService
 
             $amount = number_format((float) $order->total, 0);
 
-            $message = "Habari {$name}, malipo yako ya TZS {$amount} kwa oda namba {$order->order_number} yamepokelewa. Oda yako inaandaliwa. Asante kwa kununua RodePoultry!";
+            $message = "Habari {$name}, malipo yako ya TZS {$amount} kwa oda namba {$order->order_number} yamepokelewa. Oda yako inaandaliwa. Asante kwa kuchagua RodePoultry!";
 
             $this->sms->sendSms($order->phone, $message);
         } catch (\Throwable $e) {

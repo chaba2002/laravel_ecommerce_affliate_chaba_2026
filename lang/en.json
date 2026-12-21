@@ -30,12 +30,12 @@
     "Muhtasari wa Cart": "Cart Summary",
     "Jumla ya Bidhaa": "Subtotal",
     "Jumla": "Total",
-    "Endelea ": "Proceed to Checkout",
+    "Endelea": "Proceed to Checkout",
     "Endelea Kununua": "Continue Shopping",
     "Cart yako ni tupu": "Your cart is empty",
     "Anza kuongeza bidhaa zako": "Start adding your items",
     "Angalia Bidhaa": "Browse Products",
-    "Checkout": "Checkout",
+    "Taarifa binafsi": "Checkout",
     "Jina Lako": "Your Name",
     "Barua Pepe": "Email Address",
     "Mfano: jina@gmail.com": "Example: name@gmail.com",
@@ -88,5 +88,7 @@
     "-- Chagua Mkoa --": "-- Select Region --",
     "-- Chagua Wilaya --": "-- Select District --",
     "Taarifa za Eneo": "Location Details",
+    "Tafadhali jaza taarifa za eneo lako au tumia GPS ya simu yako kujaza moja kwa moja.":"Please enter your location details or use your phone's GPS to fill them in automatically.",
+    "au jaza wewe mwenyewe hapa chini": "or fill in manually below:",
     "Tafadhali jaza taarifa za eneo lako kikamilifu.": "Please fill in your location information completely."
 }

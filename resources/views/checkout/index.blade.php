@@ -142,9 +142,9 @@
 
                         {{-- Kata --}}
                         <div>
-                            <label class="block text-sm font-medium mb-2">{{ __('Kata') }} <span class="text-red-500">*</span></label>
+                            <label class="block text-sm font-medium mb-2">{{ __('Kata') }} <span class="text-red-500"></span></label>
                             <input type="text" id="ward" name="ward"
-                                   value="{{ old('ward') }}" required
+                                   value="{{ old('ward') }}" 
                                    placeholder="{{ __('Mfano: Mikocheni') }}"
                                    class="w-full border rounded-2xl px-4 py-3 focus:outline-none focus:border-green-500">
                         </div>
@@ -178,8 +178,7 @@
                     </div>
                 </div>
 
-                <!-- Payment Method Selection -->
-                <div class="bg-white rounded-2xl shadow p-8 mt-8">
+
                    
                 
 
