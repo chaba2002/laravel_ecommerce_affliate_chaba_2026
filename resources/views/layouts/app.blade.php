@@ -357,6 +357,13 @@
                         </a>
                     @endif
 
+                     @if(!empty($settings['tiktok_url']))
+                        <a href="{{ $settings['tiktok_url'] }}" target="_blank" rel="noopener noreferrer" class="text-gray-400 hover:text-white transition" aria-label="TikTok">
+                            <i class="fab fa-tiktok"></i>
+                        </a>
+                    @endif
+
+
                     @if(!empty($settings['whatsapp_number']))
                         @php
                             $cleanWhatsapp = preg_replace('/[^0-9]/', '', $settings['whatsapp_number']);
@@ -371,7 +378,7 @@
         </div>
 
         <div class="border-t border-gray-800 text-center text-sm text-gray-500 pt-6">
-            &copy; {{ date('Y') }} {{ getSettingLang($settings['site_name'] ?? null, 'Leafellow') }}. {{ __('All Rights Reserved.') }}
+            &copy; {{ date('Y') }} {{ getSettingLang($settings['site_name'] ?? null, 'Leafellow') }}. {{ __('Haki Zote Zimehifadhiwa.') }}
         </div>
     </footer>
 

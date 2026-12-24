@@ -93,7 +93,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     L.marker([{{ $lastLocation->lat }}, {{ $lastLocation->lng }}], { icon: truckIcon })
         .addTo(map)
-        .bindPopup(@json($lastLocation->note ?? 'Mzigo wako uko hapa'))
+        .bindPopup(@json($lastLocation->note ?? __('Mzigo wako uko hapa')))
         .openPopup();
 });
 </script>

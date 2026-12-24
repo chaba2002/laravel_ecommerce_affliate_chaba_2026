@@ -1,10 +1,10 @@
 @extends('layouts.app')
 
-@section('title', __('Cart Yangu') . ' - Leafellow')
+@section('title', __('Kikapu Changu') . ' - Leafellow')
 
 @section('content')
 <div class="max-w-7xl mx-auto px-6 py-12">
-    <h1 class="text-4xl font-bold mb-8">{{ __('Cart Yangu') }}</h1>
+    <h1 class="text-4xl font-bold mb-8">{{ __('Kikapu Changu') }}</h1>
 
     @if($cart && $cart->items->count() > 0)
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-10">
@@ -74,7 +74,7 @@
 
             <div>
                 <div class="bg-white rounded-2xl shadow p-8 sticky top-24">
-                    <h3 class="font-semibold text-xl mb-6">{{ __('Muhtasari wa Cart') }}</h3>
+                    <h3 class="font-semibold text-xl mb-6">{{ __('Muhtasari wa Kikapu') }}</h3>
                     
                     @php
                         $subtotal = $cart->items->sum(fn($i) => $i->quantity * $i->price);

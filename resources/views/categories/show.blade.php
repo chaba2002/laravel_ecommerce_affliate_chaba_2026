@@ -15,7 +15,7 @@
         @endif
         <div>
             <div class="text-sm text-gray-400 mb-1">
-                <a href="{{ route('categories.index') }}" class="hover:text-green-600">Kategoria</a>
+                <a href="{{ route('categories.index') }}" class="hover:text-green-600">{{ __('Kategoria') }}</a>
                 <span class="mx-2">›</span>
                 {{ $category->display_name }}
             </div>
@@ -23,8 +23,9 @@
             @if($category->display_description)
                 <p class="text-gray-500 mt-1">{{ $category->display_description }}</p>
             @endif
+            @php $total = (int) $products->total(); @endphp
             <p class="text-green-600 font-medium mt-1">
-                {{ $products->total() }} bidhaa zinapatikana
+                {{ trans_choice(':count bidhaa inapatikana|:count bidhaa zinapatikana', $total, ['count' => $total]) }}
             </p>
         </div>
     </div>
@@ -44,10 +45,10 @@
     @else
         <div class="text-center py-20">
             <i class="fas fa-box-open text-6xl text-gray-300 mb-4"></i>
-            <p class="text-xl text-gray-500">Hakuna bidhaa katika kategoria hii bado.</p>
+            <p class="text-xl text-gray-500">{{ __('Hakuna bidhaa katika kategoria hii bado.') }}</p>
             <a href="{{ route('products.index') }}"
                class="inline-block mt-6 bg-green-600 text-white px-6 py-3 rounded-xl hover:bg-green-700 transition">
-                Angalia Bidhaa Zote
+                {{ __('Angalia Bidhaa Zote') }}
             </a>
         </div>
     @endif

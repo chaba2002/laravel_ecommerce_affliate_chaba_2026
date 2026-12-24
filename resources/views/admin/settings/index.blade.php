@@ -371,6 +371,13 @@
                         <input type="url" name="youtube_url" class="form-control"
                                value="{{ old('youtube_url', $settings['youtube_url'] ?? '') }}">
                     </div>
+                                        <div class="form-group">
+                        <label><i class="fab fa-tiktok text-dark mr-1"></i> TikTok URL</label>
+                        <input type="url" name="tiktok_url" class="form-control"
+                               value="{{ old('tiktok_url', $settings['tiktok_url'] ?? '') }}"
+                               placeholder="https://www.tiktok.com/@username">
+                    </div>
+
                     <div class="form-group mb-0">
                         <label><i class="fab fa-whatsapp text-success mr-1"></i> WhatsApp Namba</label>
                         <input type="text" name="whatsapp_number" class="form-control"

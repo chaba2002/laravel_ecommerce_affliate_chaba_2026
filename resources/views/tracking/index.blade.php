@@ -14,7 +14,7 @@
         <label class="block text-sm font-medium mb-2">{{ __('Namba ya Simu au Namba ya Oda') }}</label>
         <div class="flex flex-col sm:flex-row gap-3">
             <input type="text" name="query" value="{{ old('query', $query ?? '') }}" required
-                   placeholder="07XXXXXXXX au ORD-XXXXXXXX"
+                   placeholder="{{ __('07XXXXXXXX au ORD-XXXXXXXX') }}"
                    class="flex-1 border rounded-2xl px-4 py-3 focus:outline-none focus:border-green-500">
             <button type="submit"
                     class="bg-green-600 hover:bg-green-700 text-white px-6 py-3 rounded-2xl font-semibold transition">

@@ -1,15 +1,15 @@
 @extends('layouts.app')
 
-@section('title', 'Bidhaa Zote - Leafellow')
+@section('title', __('Bidhaa Zote') . ' - Leafellow')
 
 @section('content')
 <div class="max-w-7xl mx-auto px-6 py-12">
     <div class="flex justify-between items-center mb-8">
-        <h1 class="text-4xl font-bold">Bidhaa Zote</h1>
-        
+        <h1 class="text-4xl font-bold">{{ __('Bidhaa Zote') }}</h1>
+
         <div class="flex gap-4">
             <select id="category-filter" class="border rounded-xl px-4 py-2 cursor-pointer">
-                <option value="">Kategoria Zote</option>
+                <option value="">{{ __('Kategoria Zote') }}</option>
                 @foreach($categories ?? [] as $category)
                     <option value="{{ $category->id }}" {{ request('category_id') == $category->id ? 'selected' : '' }}>
                         {{ $category->display_name ?? $category->name }}
@@ -23,7 +23,7 @@
         @forelse($products as $product)
             @include('components.product-card', ['product' => $product])
         @empty
-            <p class="col-span-full text-center text-gray-500 py-12">Hakuna bidhaa katika kategoria hii kwa sasa.</p>
+            <p class="col-span-full text-center text-gray-500 py-12">{{ __('Hakuna bidhaa katika kategoria hii kwa sasa.') }}</p>
         @endforelse
     </div>
 
@@ -43,7 +43,6 @@
             url.searchParams.delete('category_id');
         }
 
-        // Elekeza ukurasa kwenye URL mpya yenye query string
         window.location.href = url.toString();
     });
 </script>

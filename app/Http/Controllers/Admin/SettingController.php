@@ -61,6 +61,7 @@ class SettingController extends Controller
             'facebook_url'         => 'nullable|url',
             'instagram_url'        => 'nullable|url',
             'youtube_url'          => 'nullable|url',
+            'tiktok_url'           => 'nullable|url',
             'whatsapp_number'      => 'nullable|string|max:20',
             'nav_bg'              => 'nullable|string|max:20',
             'nav_link_bg'         => 'nullable|string|max:20',
