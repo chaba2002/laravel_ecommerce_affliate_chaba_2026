@@ -50,6 +50,8 @@ class SettingController extends Controller
             'min_withdrawal'       => 'required|numeric|min:0',
             'withdrawal_fee'       => 'nullable|numeric|min:0',
             'withdrawal_methods'   => 'nullable|array',
+            'payment_methods'   => 'required|array|min:1',
+            'payment_methods.*' => 'in:Mpesa,Tigo,Airtel,Halopesa',
 
             // Colors
             'hero_color_from'      => 'nullable|string|max:20',

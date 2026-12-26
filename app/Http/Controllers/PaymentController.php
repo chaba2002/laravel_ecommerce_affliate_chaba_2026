@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Order;
 use App\Models\Cart;
+use App\Models\Setting;
 use App\Services\PaymentService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -48,7 +49,10 @@ class PaymentController extends Controller
             return redirect()->route('payment.success', $order->id);
         }
 
-        return view('payments.initiate', compact('order'));
+        return view('payments.initiate', [
+    'order' => $order,
+    'enabledProviders' => $this->enabledProviders(),
+]);
     }
 
     /**
@@ -58,8 +62,8 @@ class PaymentController extends Controller
     {
         $this->authorizeOrder($order);
         $request->validate([
-            'phone' => 'required|string',
-            'provider' => 'nullable|string',
+            'phone'    => 'required|string',
+            'provider' => 'required|in:' . implode(',', $this->enabledProviders()),
         ]);
 
         $phone = $this->normalizePhone($request->input('phone'));
@@ -163,6 +167,23 @@ class PaymentController extends Controller
                 ->with('info', 'Order hii tayari ishalipiwa.');
         }
 
-        return view('payments.initiate', compact('order'));
+        return view('payments.initiate', [
+            'order' => $order,
+            'enabledProviders' => $this->enabledProviders(),
+        ]);
+    }
+
+        private function enabledProviders(): array
+    {
+        $all = ['Mpesa', 'Tigo', 'Airtel', 'Halopesa'];
+
+        $raw = Setting::where('key', 'payment_methods')->first()?->value;
+        if (is_string($raw)) {
+            $raw = json_decode($raw, true);
+        }
+
+        $enabled = is_array($raw) ? array_values(array_intersect($all, $raw)) : $all;
+
+        return $enabled ?: $all;
     }
 }

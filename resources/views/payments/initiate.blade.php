@@ -22,6 +22,8 @@
     'Airtel'   => ['Airtel Money', 'airtel.png', 'peer-checked:border-red-500 peer-checked:bg-red-50'],
     'Halopesa' => ['HaloPesa', 'halopesa.png', 'peer-checked:border-orange-500 peer-checked:bg-orange-50'],
 ];
+
+$preselected = in_array($preselected, $enabledProviders) ? $preselected : $enabledProviders[0];
 @endphp
 
 <div class="max-w-5xl mx-auto px-4 py-10">
@@ -72,6 +74,7 @@
                 <legend class="text-sm font-semibold text-gray-700 mb-2">{{ __('Chagua Mtandao wa Simu') }}</legend>
                 <div class="grid grid-cols-2 gap-3">
                     @foreach($providers as $value => [$label, $image, $classes])
+                        @continue(!in_array($value, $enabledProviders))
                         <label class="cursor-pointer">
                             <input type="radio" name="provider" value="{{ $value }}" class="peer sr-only" {{ $preselected === $value ? 'checked' : '' }}>
                             <div class="h-full border-2 border-gray-200 rounded-2xl p-3 flex flex-col items-center gap-2 peer-focus-visible:ring-2 {{ $classes }}">

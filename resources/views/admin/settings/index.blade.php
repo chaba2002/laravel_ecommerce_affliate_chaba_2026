@@ -206,7 +206,24 @@
                             </div>
                         </div>
                     </div>
-
+                <div class="form-group">
+            <label>Njia za Malipo kwa Wanunuzi</label>
+            @php
+                $allPay = ['Mpesa' => 'M-Pesa', 'Tigo' => 'Mix by Yas', 'Airtel' => 'Airtel Money', 'Halopesa' => 'HaloPesa'];
+                $activePay = is_array($settings['payment_methods'] ?? null) ? $settings['payment_methods'] : array_keys($allPay);
+            @endphp
+            <div class="d-flex flex-wrap">
+                @foreach($allPay as $value => $label)
+                    <div class="custom-control custom-checkbox mr-3">
+                        <input class="custom-control-input" type="checkbox" id="pay_{{ $value }}"
+                            name="payment_methods[]" value="{{ $value }}"
+                            {{ in_array($value, $activePay) ? 'checked' : '' }}>
+                        <label for="pay_{{ $value }}" class="custom-control-label">{{ $label }}</label>
+                    </div>
+                @endforeach
+            </div>
+            <small class="text-muted">Mtandao usiowekwa tiki hautaonekana kwa mnunuzi. Angalau mmoja lazima uchaguliwe.</small>
+        </div>
                 </div>
             </div>
 
