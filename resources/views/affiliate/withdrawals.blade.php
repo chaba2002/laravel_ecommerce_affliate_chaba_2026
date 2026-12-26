@@ -151,6 +151,7 @@
                                 ];
                             @endphp
                             @foreach($methods as $val => [$label, $color, $icon])
+                                @continue(!in_array($val, $enabledMethods))
                             <div class="col-6 mb-2">
                                 <label class="d-flex align-items-center p-2 border rounded m-0"
                                        style="cursor:pointer; gap:8px"
@@ -214,7 +215,7 @@
 
                     <button type="submit"
                             class="btn btn-success btn-block btn-lg"
-                            {{ $availableBalance < $minWithdrawal ? 'disabled' : '' }}
+                            {{ ($availableBalance < $minWithdrawal || empty($enabledMethods)) ? 'disabled' : '' }}
                             onclick="return confirmSubmit()">
                         <i class="fas fa-paper-plane mr-2"></i> Wasilisha Ombi
                     </button>
@@ -237,7 +238,10 @@
                 </h3>
             </div>
             <div class="card-body p-0">
-                <table class="table table-hover mb-0">
+                @if(empty($enabledMethods))
+                    <div class="alert alert-secondary">Utoaji wa pesa umesimamishwa kwa sasa.</div>
+                @endif
+                        <table class="table table-hover mb-0">
                     <thead class="thead-light">
                         <tr>
                             <th>Tarehe</th>

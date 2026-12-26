@@ -49,7 +49,7 @@ class SettingController extends Controller
             'commission_rate'      => 'nullable|numeric|min:0|max:100',
             'min_withdrawal'       => 'required|numeric|min:0',
             'withdrawal_fee'       => 'nullable|numeric|min:0',
-            'withdrawal_methods'   => 'nullable|array',
+            'withdrawal_methods.*' => 'nullable|in:mpesa,tigopesa,airtelmoney,halopesa',
             'payment_methods'   => 'required|array|min:1',
             'payment_methods.*' => 'in:Mpesa,Tigo,Airtel,Halopesa',
 

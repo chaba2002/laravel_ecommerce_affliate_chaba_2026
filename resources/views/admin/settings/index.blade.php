@@ -189,24 +189,24 @@
                             @endphp
 
                             <div class="custom-control custom-checkbox mr-3">
-                                <input class="custom-control-input" type="checkbox" id="method_mpesa" name="withdrawal_methods[]" value="mpesa" {{ in_array('mpesa', $activeMethods) ? 'checked' : '' }}>
+                                <input class="custom-control-input" type="checkbox" id="method_mpesa" name="withdrawal_methods[]" value="mpesa" {{ in_array('mpesa', $activeMethods, true) ? 'checked' : '' }}>
                                 <label for="method_mpesa" class="custom-control-label">M-Pesa</label>
                             </div>
                             <div class="custom-control custom-checkbox mr-3">
-                                <input class="custom-control-input" type="checkbox" id="method_tigo" name="withdrawal_methods[]" value="tigopesa" {{ in_array('tigopesa', $activeMethods) ? 'checked' : '' }}>
+                                <input class="custom-control-input" type="checkbox" id="method_tigo" name="withdrawal_methods[]" value="tigopesa" {{ in_array('tigopesa', $activeMethods, true) ? 'checked' : '' }}>
                                 <label for="method_tigo" class="custom-control-label">Tigo Pesa</label>
                             </div>
                             <div class="custom-control custom-checkbox mr-3">
-                                <input class="custom-control-input" type="checkbox" id="method_airtel" name="withdrawal_methods[]" value="airtelmoney" {{ in_array('airtelmoney', $activeMethods) ? 'checked' : '' }}>
+                                <input class="custom-control-input" type="checkbox" id="method_airtel" name="withdrawal_methods[]" value="airtelmoney" {{ in_array('airtelmoney', $activeMethods, true) ? 'checked' : '' }}>
                                 <label for="method_airtel" class="custom-control-label">Airtel Money</label>
                             </div>
                             <div class="custom-control custom-checkbox mr-3">
-                                <input class="custom-control-input" type="checkbox" id="method_halo" name="withdrawal_methods[]" value="halopesa" {{ in_array('halopesa', $activeMethods) ? 'checked' : '' }}>
+                                <input class="custom-control-input" type="checkbox" id="method_halo" name="withdrawal_methods[]" value="halopesa" {{ in_array('halopesa', $activeMethods, true) ? 'checked' : '' }}>
                                 <label for="method_halo" class="custom-control-label">Halotel (HaloPesa)</label>
                             </div>
                         </div>
                     </div>
-                <div class="form-group">
+
             <label>Njia za Malipo kwa Wanunuzi</label>
             @php
                 $allPay = ['Mpesa' => 'M-Pesa', 'Tigo' => 'Mix by Yas', 'Airtel' => 'Airtel Money', 'Halopesa' => 'HaloPesa'];
