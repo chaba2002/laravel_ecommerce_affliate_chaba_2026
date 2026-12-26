@@ -53,9 +53,9 @@ class OrderObserver
                 ? "Habari {$name}, oda yako {$no} iko tayari kuchukuliwa. Asante!"
                 : "Habari {$name}, oda yako {$no} imetoka na iko njiani kuja kwako. Msafirishaji atawasiliana nawe.",
 
-            'delivered' => "Habari {$name}, oda yako {$no} imefika. Asante kwa kuchagua RodePoultry!",
+            'delivered' => "Habari {$name}, mzigo yako {$no} umefika. Asante kwa kuchagua Rode Poultry Tanzania",
 
-            'cancelled' => "Habari {$name}, oda yako {$no} hajakamilika. Tafadhali jaribu tena.",
+            'cancelled' => "Habari {$name}, oda yako {$no} imehairishwa. Tafadhali jaribu tena.",
 
             default => null, // 'pending' na 'processing' hazitumi SMS
         };
