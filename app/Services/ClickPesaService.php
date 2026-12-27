@@ -60,25 +60,22 @@ class ClickPesaService
      */
     public function verifyChecksum(array $payload): bool
     {
-        $received = $payload['checksum'] ?? null;
-        if (!$received || $this->checksumKey === '') {
+        $data = (isset($payload['data']) && is_array($payload['data'])) ? $payload['data'] : $payload;
+
+        $received = strtolower((string) ($data['checksum'] ?? $payload['checksum'] ?? ''));
+        if ($received === '' || $this->checksumKey === '') {
             return false;
         }
 
-        // Jaribu payload nzima (bila checksum), kisha 'data' pekee
-        $candidates = [$payload];
-        if (isset($payload['data']) && is_array($payload['data'])) {
-            $candidates[] = $payload['data'];
-        }
-
-        foreach ($candidates as $candidate) {
-            if (hash_equals($this->createChecksum($candidate), (string) $received)) {
+        foreach ([$data, $payload] as $candidate) {
+            if (hash_equals($this->createChecksum($candidate), $received)) {
                 return true;
             }
         }
 
         return false;
     }
+
     public function getAccessToken(): string
     {
         return Cache::remember('clickpesa_token', 3500, function () {
