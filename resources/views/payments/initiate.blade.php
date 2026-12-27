@@ -16,14 +16,15 @@
     $prefillPhone = $order->phone ?? auth()->user()?->phone;
 
     // Majina kamili ya class ili Tailwind isiyaondoe
-   $providers = [
-    'Mpesa'    => ['M-Pesa', 'vodacom.png', 'peer-checked:border-red-600 peer-checked:bg-red-50'],
-    'Tigo'     => ['Mix by Yas', 'mixx-by-yas.png', 'peer-checked:border-blue-600 peer-checked:bg-blue-50'],
-    'Airtel'   => ['Airtel Money', 'airtel.png', 'peer-checked:border-red-500 peer-checked:bg-red-50'],
-    'Halopesa' => ['HaloPesa', 'halopesa.png', 'peer-checked:border-orange-500 peer-checked:bg-orange-50'],
-];
+    $providers = [
+        'Mpesa'    => ['M-Pesa', 'vodacom.png', 'peer-checked:border-red-600 peer-checked:bg-red-50'],
+        'Tigo'     => ['Mix by Yas', 'mixx-by-yas.png', 'peer-checked:border-blue-600 peer-checked:bg-blue-50'],
+        'Airtel'   => ['Airtel Money', 'airtel.png', 'peer-checked:border-red-500 peer-checked:bg-red-50'],
+        'Halopesa' => ['HaloPesa', 'halopesa.png', 'peer-checked:border-orange-500 peer-checked:bg-orange-50'],
+    ];
 
-$preselected = in_array($preselected, $enabledProviders) ? $preselected : $enabledProviders[0];
+    $preselected = in_array($preselected, $enabledProviders) ? $preselected : $enabledProviders[0];
+    $minAmount = 500; // kiwango cha chini cha ClickPesa
 @endphp
 
 <div class="max-w-5xl mx-auto px-4 py-10">
@@ -59,6 +60,10 @@ $preselected = in_array($preselected, $enabledProviders) ? $preselected : $enabl
                 <span>{{ __('Jumla') }}</span>
                 <span id="total" class="text-green-400">Tsh {{ number_format($order->total) }}</span>
             </div>
+
+            <p id="min-note" class="{{ $order->total < $minAmount ? '' : 'hidden' }} text-xs text-amber-200 bg-amber-900/40 rounded-lg p-3">
+                {{ __('Kiwango cha chini cha malipo ni Tsh 500. Chagua usafiri au ongeza bidhaa ili uendelee.') }}
+            </p>
         </div>
 
         {{-- Simu na mtandao --}}
@@ -102,12 +107,19 @@ document.addEventListener('DOMContentLoaded', function () {
     const btn = document.getElementById('submit-btn');
     const ship = document.getElementById('needs_shipping');
     const alertBox = document.getElementById('alert-box');
+    const minNote = document.getElementById('min-note');
     const headers = { 'X-CSRF-TOKEN': '{{ csrf_token() }}', 'Accept': 'application/json' };
     const money = n => 'Tsh ' + Number(n).toLocaleString('en-US');
+    const MIN = {{ $minAmount }};
 
-    function lock(state) {
-        btn.disabled = state;
-        if (ship) ship.disabled = state;
+    let total = {{ (float) $order->total }};
+    let sending = false;
+
+    // Kitufe kinafungwa wakati wa kutuma, au kama jumla iko chini ya kiwango
+    function refresh() {
+        btn.disabled = sending || total < MIN;
+        if (ship) ship.disabled = sending;
+        minNote.classList.toggle('hidden', total >= MIN);
     }
 
     function showAlert(message, ok) {
@@ -115,9 +127,12 @@ document.addEventListener('DOMContentLoaded', function () {
         alertBox.textContent = message;
     }
 
+    refresh();
+
     @if(Route::has('payment.shipping'))
     ship.addEventListener('change', async () => {
-        lock(true);
+        sending = true;
+        refresh();
         try {
             const res = await fetch("{{ route('payment.shipping', $order->id) }}", {
                 method: 'POST',
@@ -128,33 +143,40 @@ document.addEventListener('DOMContentLoaded', function () {
             if (!res.ok) throw new Error(data.message);
             document.getElementById('fee').textContent = money(data.delivery_fee);
             document.getElementById('total').textContent = money(data.total);
+            total = Number(data.total);
+            alertBox.classList.add('hidden');
         } catch (e) {
             ship.checked = !ship.checked;
-            showAlert('Imeshindikana kukokotoa usafiri. Jaribu tena.', false);
+            showAlert(e.message || 'Imeshindikana kukokotoa usafiri. Jaribu tena.', false);
         } finally {
-            lock(false);
+            sending = false;
+            refresh();
         }
     });
     @endif
 
     form.addEventListener('submit', async e => {
         e.preventDefault();
+        if (total < MIN) return;
+
         const body = new FormData(form);
-        lock(true);
+        sending = true;
+        refresh();
         btn.textContent = 'Inatuma ombi...';
         try {
             const res = await fetch("{{ route('clickpesa.pay', $order->id) }}", { method: 'POST', headers, body });
             const data = await res.json();
-            if (!res.ok) throw new Error(res.status + ': ' + data.message);
+            if (!res.ok) throw new Error(data.message || 'Kuna tatizo limetokea. Jaribu tena.');
             showAlert(data.message || 'Ombi limetumwa! Angalia simu yako uweke PIN.', true);
             // Kitufe kinabaki kimefungwa ili mteja asilipe mara mbili
             setTimeout(() => {
                 window.location.href = data.redirect_url || "{{ route('payment.success', $order->id) }}";
             }, 3000);
         } catch (err) {
-            showAlert('Usafiri umeshindikana. ' + err.message, false);
+            showAlert(err.message, false);
             btn.textContent = 'Lipa Sasa';
-            lock(false);
+            sending = false;
+            refresh();
         }
     });
 });
