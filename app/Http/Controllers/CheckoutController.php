@@ -2,20 +2,21 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Order;
 use App\Models\Cart;
-use App\Models\User;
+use App\Models\Order;
 use App\Models\Setting;
-use App\Models\Address;
 use App\Models\ShippingRate;
+use App\Models\User;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 
 class CheckoutController extends Controller
 {
-    private function getTanzaniaLocations()
+    private const SELF_PICKUP_TAG = ' [Self Pickup / Kuchukua Mwenyewe]';
+
+    private function getTanzaniaLocations(): array
     {
         return [
             'Arusha' => ['Arusha Mjini', 'Arusha Vijijini', 'Karatu', 'Longido', 'Monduli', 'Ngorongoro', 'Meru'],
@@ -62,10 +63,10 @@ class CheckoutController extends Controller
 
         $cart->load('items.product.category');
 
-        $addresses = auth()->check() ? auth()->user()->addresses : collect();
+        $addresses     = auth()->check() ? auth()->user()->addresses : collect();
         $shippingRates = ShippingRate::all();
-        $locations = $this->getTanzaniaLocations();
-        $originRegion = Setting::where('key', 'default_origin_region')->value('value') ?? 'Dar es Salaam';
+        $locations     = $this->getTanzaniaLocations();
+        $originRegion  = $this->getSetting('default_origin_region', 'Dar es Salaam');
 
         return view('checkout.index', compact('cart', 'addresses', 'shippingRates', 'locations', 'originRegion'));
     }
@@ -90,7 +91,7 @@ class CheckoutController extends Controller
     public function store(Request $request)
     {
         $rawProvider = $request->input('provider') ?? $request->input('payment_method');
-        $provider = $this->mapProvider($rawProvider);
+        $provider    = $this->mapProvider($rawProvider);
 
         $needsShipping = $request->has('needs_shipping')
             ? filter_var($request->input('needs_shipping'), FILTER_VALIDATE_BOOLEAN)
@@ -103,17 +104,17 @@ class CheckoutController extends Controller
         ]);
 
         $request->validate([
-            'name'            => auth()->check() ? 'nullable|string|max:255' : 'required|string|max:255',
-            'email'           => 'nullable|email',
-            'phone'           => 'required|string',
-            'region'          => 'required|string|max:255',
-            'district'        => 'required|string|max:255',
-            'ward'            => 'nullable|string|max:255',
-            'street'          => 'nullable|string|max:255',
-            'address_notes'   => 'nullable|string|max:500',
-            'provider'        => 'nullable|in:Mpesa,Tigo,Airtel,Halopesa',
-            'needs_shipping'  => 'boolean',
-            'save_address'    => 'nullable',
+            'name'           => auth()->check() ? 'nullable|string|max:255' : 'required|string|max:255',
+            'email'          => 'nullable|email',
+            'phone'          => 'required|string',
+            'region'         => 'required|string|max:255',
+            'district'       => 'required|string|max:255',
+            'ward'           => 'nullable|string|max:255',
+            'street'         => 'nullable|string|max:255',
+            'address_notes'  => 'nullable|string|max:500',
+            'provider'       => 'nullable|in:Mpesa,Tigo,Airtel,Halopesa',
+            'needs_shipping' => 'boolean',
+            'save_address'   => 'nullable',
         ]);
 
         $cart = $this->getCart();
@@ -124,78 +125,78 @@ class CheckoutController extends Controller
 
         $cart->load('items.product.category');
 
-        $phoneNumber = $this->normalizePhone($request->phone);
-
+        $phoneNumber = $this->formatPhoneNumber($request->phone);
         if (!$phoneNumber) {
             return back()->withInput()->with('error', 'Namba ya simu si sahihi. Mfano: 0712345678');
         }
-        if (str_starts_with($phoneNumber, '0')) {
-            $phoneNumber = '255' . substr($phoneNumber, 1);
-        } elseif (!str_starts_with($phoneNumber, '255')) {
-            $phoneNumber = '255' . $phoneNumber;
-        }
 
-        $fullAddress = "{$request->region}, {$request->district}, {$request->ward}";
-        if ($request->filled('street')) {
-            $fullAddress .= ", Mtaa: {$request->street}";
-        }
-        if ($request->filled('address_notes')) {
-            $fullAddress .= " ({$request->address_notes})";
-        }
-
-        // Gharama zote za usafiri zinakokotolewa mahali pamoja
         $subtotal = $cart->items->sum(fn($item) => $item->quantity * $item->price);
+
         try {
             $deliveryFee = $this->computeDeliveryFee($cart, $request->region, $needsShipping);
         } catch (\RuntimeException $e) {
-            return redirect()->back()->withInput()->with('error', $e->getMessage());
-        }
-
-        if (!$needsShipping) {
-            $fullAddress .= " [Self Pickup / Kuchukua Mwenyewe]";
+            return back()->withInput()->with('error', $e->getMessage());
         }
 
         $totalAmount = $subtotal + $deliveryFee;
+        $fullAddress = $this->buildFullAddress($request, $needsShipping);
+
+        $affiliateId = $this->resolveAffiliateId();
+        $userId      = auth()->id();
 
         try {
-            $order = DB::transaction(function () use ($request, $cart, $subtotal, $deliveryFee, $totalAmount, $phoneNumber, $provider, $fullAddress) {
-                $old = Order::with('items.product')->lockForUpdate()->find(session('checkout_order_id'));
+            $order = DB::transaction(function () use (
+                $request,
+                $cart,
+                $subtotal,
+                $deliveryFee,
+                $totalAmount,
+                $phoneNumber,
+                $provider,
+                $fullAddress,
+                $affiliateId,
+                $userId
+            ) {
+                $this->cancelPendingCheckoutOrder();
 
-                if ($old && $old->payment_status === 'pending') {
-                    foreach ($old->items as $item) {
-                        $item->product?->increment('stock', $item->quantity);
-                    }
-                    $old->update(['payment_status' => 'failed', 'order_status' => 'cancelled']);
-                }
-
+                $lockedProducts = [];
                 foreach ($cart->items as $item) {
                     $product = $item->product()->lockForUpdate()->first();
+                    $name    = $product?->name ?? 'Bidhaa';
 
                     if (!$product || !$product->is_active) {
-                        throw new \Exception("Bidhaa '{$item->product->name}' haipatikani kwa sasa.");
+                        throw new \RuntimeException("Bidhaa '{$name}' haipatikani kwa sasa.");
                     }
 
                     if ($product->stock < $item->quantity) {
-                        throw new \Exception("Stock haitoshi kwa bidhaa '{$item->product->name}'. Zimebaki {$product->stock}.");
+                        throw new \RuntimeException("Stock haitoshi kwa bidhaa '{$name}'. Zimebaki {$product->stock}.");
                     }
+
+                    $lockedProducts[$item->id] = $product;
                 }
 
-                if (auth()->check() && filter_var($request->input('save_address'), FILTER_VALIDATE_BOOLEAN)) {
-                    auth()->user()->addresses()->create([
+                if ($userId && filter_var($request->input('save_address'), FILTER_VALIDATE_BOOLEAN)) {
+                    $user = auth()->user();
+                    $user->addresses()->create([
                         'region'     => $request->region,
                         'district'   => $request->district,
                         'ward'       => $request->ward,
                         'street'     => $request->street,
-                        'is_default' => auth()->user()->addresses()->count() === 0,
+                        'is_default' => $user->addresses()->count() === 0,
                     ]);
+                }
+
+                if ($userId && $affiliateId) {
+                    $this->attachReferralToLoggedInCustomer($affiliateId);
                 }
 
                 $customerName = auth()->check() ? auth()->user()->name : $request->name;
 
                 $order = Order::create([
                     'order_number'     => 'ORD-' . Str::upper(Str::random(8)),
-                    'user_id'          => auth()->id(),
-                    'guest_name'       => auth()->check() ? null : $request->name,
+                    'user_id'          => $userId,
+                    'guest_name'       => $userId ? null : $request->name,
+                    'affiliate_id'     => $affiliateId,
                     'subtotal'         => $subtotal,
                     'delivery_fee'     => $deliveryFee,
                     'total'            => $totalAmount,
@@ -208,7 +209,7 @@ class CheckoutController extends Controller
                 ]);
 
                 foreach ($cart->items as $item) {
-                    $product = $item->product;
+                    $product = $lockedProducts[$item->id];
 
                     $order->items()->create([
                         'product_id'            => $item->product_id,
@@ -220,38 +221,26 @@ class CheckoutController extends Controller
                         'item_specifications'   => $product->weight ?? null,
                     ]);
 
-                    $item->product()->decrement('stock', $item->quantity);
+                    $product->decrement('stock', $item->quantity);
                 }
+
+                $cart->items()->delete();
 
                 return $order;
             }, 5);
 
-            // Hakuna SMS hapa. SMS ya malipo inatumwa na PaymentService malipo yakithibitishwa.
+            // SMS ya malipo hutumwa na PaymentService baada ya uthibitisho wa malipo.
             session()->push('guest_orders', $order->id);
             session(['checkout_order_id' => $order->id]);
 
-            return redirect()->route('payment.initiate', $order->id)
-                            ->with('success', 'Order imetengenezwa kikamilifu! Tafadhali kamilisha malipo.');
-
-        } catch (\Exception $e) {
+            return redirect()
+                ->route('payment.initiate', $order->id)
+                ->with('success', 'Order imetengenezwa kikamilifu! Tafadhali kamilisha malipo.');
+        } catch (\Throwable $e) {
             Log::error('Checkout Store Error: ' . $e->getMessage());
-            return redirect()->back()->withInput()->with('error', $e->getMessage());
-        }
-    }
 
-    private function getCart()
-    {
-        if (auth()->check()) {
-            return auth()->user()->cart()->with('items.product.category')->firstOrCreate([]);
+            return back()->withInput()->with('error', $e->getMessage());
         }
-
-        if (!session()->has('guest_cart_token')) {
-            session()->put('guest_cart_token', Str::random(40));
-            session()->save();
-        }
-
-        $guestToken = session()->get('guest_cart_token');
-        return Cart::with('items.product.category')->firstOrCreate(['session_id' => $guestToken]);
     }
 
     public function calculateShipping(Request $request)
@@ -304,22 +293,131 @@ class CheckoutController extends Controller
             return response()->json(['message' => $e->getMessage()], 422);
         }
 
-        $tag = ' [Self Pickup / Kuchukua Mwenyewe]';
-        $address = str_replace($tag, '', $order->shipping_address);
+        $address = str_replace(self::SELF_PICKUP_TAG, '', (string) $order->shipping_address);
 
         $order->update([
             'delivery_fee'     => $fee,
             'total'            => $order->subtotal + $fee,
-            'shipping_address' => $needs ? $address : $address . $tag,
+            'shipping_address' => $needs ? $address : $address . self::SELF_PICKUP_TAG,
         ]);
 
         return response()->json(['delivery_fee' => $fee, 'total' => $order->total]);
     }
 
+    private function cancelPendingCheckoutOrder(): void
+    {
+        $oldId = session('checkout_order_id');
+        if (!$oldId) {
+            return;
+        }
+
+        $old = Order::with('items.product')->lockForUpdate()->find($oldId);
+        if (!$old || $old->payment_status !== 'pending') {
+            return;
+        }
+
+        foreach ($old->items as $item) {
+            if ($item->product) {
+                $item->product()->lockForUpdate()->first()?->increment('stock', $item->quantity);
+            }
+        }
+
+        $old->update(['payment_status' => 'failed', 'order_status' => 'cancelled']);
+    }
+
+    private function resolveAffiliateId(): ?int
+    {
+        $affiliateId = $this->getAffiliateIdFromSession();
+        if (!$affiliateId) {
+            return null;
+        }
+
+        $affiliateId = (int) $affiliateId;
+        if (auth()->check() && $affiliateId === (int) auth()->id()) {
+            return null;
+        }
+
+        return $affiliateId;
+    }
+
+    private function attachReferralToLoggedInCustomer(int $affiliateId): void
+    {
+        $user = auth()->user();
+        if (!$user || (int) $user->id === $affiliateId || $user->referred_by) {
+            return;
+        }
+
+        $user->forceFill(['referred_by' => $affiliateId])->save();
+    }
+
+    private function buildFullAddress(Request $request, bool $needsShipping): string
+    {
+        $parts = array_filter([
+            trim((string) $request->region),
+            trim((string) $request->district),
+            trim((string) $request->ward),
+        ]);
+
+        $address = implode(', ', $parts);
+
+        if ($request->filled('street')) {
+            $address .= ', Mtaa: ' . trim((string) $request->street);
+        }
+
+        if ($request->filled('address_notes')) {
+            $address .= ' (' . trim((string) $request->address_notes) . ')';
+        }
+
+        if (!$needsShipping) {
+            $address .= self::SELF_PICKUP_TAG;
+        }
+
+        return $address;
+    }
+
+    private function formatPhoneNumber(string $rawPhone): ?string
+    {
+        $normalized = method_exists($this, 'normalizePhone')
+            ? $this->normalizePhone($rawPhone)
+            : preg_replace('/[^0-9]/', '', $rawPhone);
+
+        if (!$normalized) {
+            return null;
+        }
+
+        if (str_starts_with($normalized, '0')) {
+            $normalized = '255' . substr($normalized, 1);
+        } elseif (!str_starts_with($normalized, '255')) {
+            $normalized = '255' . $normalized;
+        }
+
+        return strlen($normalized) >= 12 ? $normalized : null;
+    }
+
+    private function getSetting(string $key, string $default): string
+    {
+        return (string) (Setting::where('key', $key)->value('value') ?? $default);
+    }
+
+    private function getCart()
+    {
+        if (auth()->check()) {
+            return auth()->user()->cart()->with('items.product.category')->firstOrCreate([]);
+        }
+
+        if (!session()->has('guest_cart_token')) {
+            session()->put('guest_cart_token', Str::random(40));
+            session()->save();
+        }
+
+        $guestToken = session()->get('guest_cart_token');
+
+        return Cart::with('items.product.category')->firstOrCreate(['session_id' => $guestToken]);
+    }
+
     private function deliveryFeeFor(Order $order): float
     {
-        // Anwani inaanza na mkoa: "Mkoa, Wilaya, Kata"
-        $region = trim(Str::before($order->shipping_address, ','));
+        $region = trim(Str::before((string) $order->shipping_address, ','));
 
         $cart = (object) [
             'id'    => $order->id,
@@ -333,20 +431,17 @@ class CheckoutController extends Controller
     {
         $userRegion = trim((string) $region);
 
-        // 1. Self Pickup au mkoa bado haujachaguliwa
         if (!$needsShipping || $userRegion === '') {
             return 0;
         }
 
         $items = $cart->items->filter(fn($i) => $i->product);
 
-        // 2. Idadi ya bidhaa kwa kila kategoria
         $qtyByCategory = $items
             ->filter(fn($i) => $i->product->category)
             ->groupBy(fn($i) => $i->product->category->id)
             ->map(fn($g) => $g->sum('quantity'));
 
-        // 3. Bidhaa zinazotozwa usafiri (toa za bure na kategoria zilizofikia kiwango)
         $chargeable = $items->filter(function ($item) use ($qtyByCategory) {
             if ($item->product->free_delivery) {
                 return false;
@@ -367,41 +462,45 @@ class CheckoutController extends Controller
             Log::info('Delivery BURE: bidhaa zote ni za bure au kategoria imefikia kiwango', [
                 'cart_id' => $cart->id,
             ]);
+
             return 0;
         }
 
-        // 4. Sheria ya cart nzima (0 = imezimwa)
         $subtotal  = $items->sum(fn($i) => $i->quantity * $i->price);
         $totalQty  = $items->sum('quantity');
-        $minAmount = (float) (Setting::where('key', 'free_delivery_min_amount')->value('value') ?? 0);
-        $minQty    = (int) (Setting::where('key', 'free_delivery_min_qty')->value('value') ?? 0);
+        $minAmount = (float) $this->getSetting('free_delivery_min_amount', '0');
+        $minQty    = (int) $this->getSetting('free_delivery_min_qty', '0');
 
         if (($minAmount > 0 && $subtotal >= $minAmount) || ($minQty > 0 && $totalQty >= $minQty)) {
             Log::info('Delivery BURE: sheria ya cart nzima', [
-                'cart_id' => $cart->id, 'subtotal' => $subtotal, 'qty' => $totalQty,
-                'minAmount' => $minAmount, 'minQty' => $minQty,
+                'cart_id'   => $cart->id,
+                'subtotal'  => $subtotal,
+                'qty'       => $totalQty,
+                'minAmount' => $minAmount,
+                'minQty'    => $minQty,
             ]);
+
             return 0;
         }
 
-        // 5. Bei ya msingi kulingana na mkoa
-        $originRegion = Setting::where('key', 'default_origin_region')->value('value') ?? 'Dar es Salaam';
+        $originRegion = $this->getSetting('default_origin_region', 'Dar es Salaam');
 
         $rate = ShippingRate::whereRaw('LOWER(TRIM(from_region)) = ?', [strtolower(trim($originRegion))])
-                            ->whereRaw('LOWER(TRIM(to_region)) = ?', [strtolower($userRegion)])
-                            ->first();
+            ->whereRaw('LOWER(TRIM(to_region)) = ?', [strtolower($userRegion)])
+            ->first();
 
         if (!$rate) {
             $rate = ShippingRate::whereRaw('LOWER(TRIM(to_region)) = ?', [strtolower($userRegion)])->first();
         }
 
         if (!$rate) {
-            throw new \RuntimeException("Bei ya usafiri kwenda {$userRegion} haijawekwa. Tafadhali wasiliana nasi au chagua Self Pickup.");
+            throw new \RuntimeException(
+                "Bei ya usafiri kwenda {$userRegion} haijawekwa. Tafadhali wasiliana nasi au chagua Self Pickup."
+            );
         }
 
         $baseRate = (float) $rate->cost;
 
-        // 6. Ongezeko la kategoria (kwa bidhaa zinazotozwa tu)
         $categoryTotals = [];
         foreach ($chargeable as $item) {
             $cat = $item->product->category;

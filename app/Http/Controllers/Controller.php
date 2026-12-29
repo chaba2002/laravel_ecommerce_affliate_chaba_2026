@@ -27,4 +27,15 @@ protected function normalizePhone(string $phone): ?string
         ? '255' . $m[1]
         : null;
 }
+
+protected function getAffiliateIdFromSession()
+{
+    if (session('referral_affiliate_id')) {
+        return session('referral_affiliate_id');
+    }
+
+    return session('referral')
+        ? \App\Models\User::where('referral_code', session('referral'))->value('id')
+        : null;
+}
 }

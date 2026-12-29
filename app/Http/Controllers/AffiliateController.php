@@ -18,8 +18,8 @@ class AffiliateController extends Controller
         $pendingCommission = $user->commissions()
                                 ->where('status', 'pending')
                                 ->sum('amount');
-        $paidCommission = $user->commissions()
-                            ->where('status', 'paid')
+       $paidCommission = $user->commissions()
+                            ->whereIn('status', ['approved', 'paid'])
                             ->sum('amount');
 
         $recentCommissions = $user->commissions()

@@ -73,6 +73,14 @@ class PaymentService
                 ]
             );
 
+            if (app()->environment('local')) {
+                return [
+                    'status'  => 'success',
+                    'message' => 'TEST: hakuna pesa iliyoombwa.',
+                    'data'    => [],
+                ];
+            }
+
             // Tuma ombi ClickPesa
             $response = $this->clickPesa->mobileCheckout(
                 phone: $cleanPhone,
