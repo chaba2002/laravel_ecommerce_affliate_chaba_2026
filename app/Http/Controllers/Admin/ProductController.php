@@ -101,6 +101,7 @@ class ProductController extends Controller
 
     public function edit(Product $product)
     {
+        abort_if($product->isVendorProduct(), 404);
         $categories = Category::where('status', 'active')->get();
         return view('admin.products.edit', [
             'product'    => $product,
@@ -111,6 +112,7 @@ class ProductController extends Controller
 
     public function update(Request $request, Product $product)
     {
+        abort_if($product->isVendorProduct(), 404);
         $request->validate([
             'name'               => 'required|string|max:255',
             'name_en'            => 'nullable|string|max:255',
@@ -184,12 +186,15 @@ class ProductController extends Controller
     public function show($id)
     {
         $product = Product::with(['category', 'images'])->findOrFail($id);
+        abort_if($product->isVendorProduct(), 404);
         return view('admin.products.show', compact('product'));
     }
 
     public function duplicate($id)
     {
+        
         $product = Product::findOrFail($id);
+        abort_if($product->isVendorProduct(), 404);
         
         $newProduct = $product->replicate();
         $newProduct->video = null;

@@ -7,15 +7,35 @@ use Illuminate\Database\Eloquent\Model;
 class Order extends Model
 {
     protected $fillable = [
-    'order_number', 'user_id', 'guest_name', 'affiliate_id', 'subtotal',
-    'delivery_fee', 'total', 'commission_amount', 'payment_status','courier_id',
-    'order_status', 'shipping_address', 'phone', 'notes',
-    'region', 'district', 'street', 'address_notes',
-];
+        'order_number',
+        'user_id',
+        'guest_name',
+        'affiliate_id',
+        'subtotal',
+        'delivery_fee',
+        'total',
+        'commission_amount',
+        'needs_shipping',
+        'payment_method',
+        'payment_status',
+        'courier_id',
+        'order_status',
+        'shipping_address',
+        'phone',
+        'notes',
+        'region',
+        'district',
+        'ward',
+        'street',
+        'address_notes',
+    ];
+
     protected $casts = [
-        'subtotal' => 'decimal:2',
-        'total' => 'decimal:2',
-        'commission_amount' => 'decimal:2'
+        'subtotal'          => 'decimal:2',
+        'delivery_fee'      => 'decimal:2',
+        'total'             => 'decimal:2',
+        'commission_amount' => 'decimal:2',
+        'needs_shipping'    => 'boolean',
     ];
 
     public function user() // Buyer
@@ -31,7 +51,7 @@ class Order extends Model
     public function items()
     {
         return $this->hasMany(OrderItem::class);
-    } 
+    }
 
     public function payments()
     {
@@ -42,8 +62,6 @@ class Order extends Model
     {
         return $this->hasMany(Commission::class);
     }
-
-    // app/Models/Order.php
 
     public function getCustomerNameAttribute(): string
     {
@@ -64,7 +82,8 @@ class Order extends Model
 
         return 'Guest';
     }
-        public function courier()
+
+    public function courier()
     {
         return $this->belongsTo(User::class, 'courier_id');
     }
@@ -73,4 +92,21 @@ class Order extends Model
     {
         return $this->hasMany(DeliveryLocation::class);
     }
+
+    public function hideVendorDetails(): static
+{
+    $own = 0;
+    foreach ($this->items as $item) {
+        if (!$item->product?->isVendorProduct()) {
+            $own += $item->price * $item->quantity;
+            continue;
+        }
+        $item->setRelation('product', (new Product)->forceFill([
+            'name' => 'Mzigo wa Vendor', 'weight' => $item->product->weight,
+        ]));
+        $item->forceFill(['price' => 0, 'total' => 0, 'hatch_date' => null]);
+    }
+
+    return $this->forceFill(['subtotal' => $own, 'total' => $own + $this->delivery_fee]);
+}
 }

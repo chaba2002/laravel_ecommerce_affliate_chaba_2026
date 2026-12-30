@@ -146,6 +146,15 @@
                                        min="0" max="100" step="0.5">
                             </div>
                         </div>
+
+                        <div class="col-md-4">
+                        <div class="form-group">
+                            <label>Makato ya Vendor (%)</label>
+                            <input type="number" name="vendor_commission_rate" class="form-control"
+                                value="{{ old('vendor_commission_rate', $settings['vendor_commission_rate'] ?? 10) }}"
+                                min="0" max="100" step="0.5">
+                        </div>
+                    </div>
                     </div>
 
                     <hr>

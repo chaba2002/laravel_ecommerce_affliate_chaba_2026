@@ -55,13 +55,23 @@
                     </thead>
                     <tbody>
                         @forelse($withdrawals as $withdrawal)
+                            @php
+                                $status = strtolower($withdrawal->status ?? 'pending');
+                                $color = match ($status) {
+                                    'approved', 'paid' => 'success',
+                                    'pending' => 'warning',
+                                    default => 'danger',
+                                };
+                            @endphp
+                            <span class="badge badge-{{ $color }}">{{ ucfirst($status) }}</span>
+
                             <tr>
                                 <td>#{{ $withdrawal->id }}</td>
                                 <td>{{ $withdrawal->user->name ?? 'Vendor Asiyejulikana' }}</td>
                                 <td>{{ $withdrawal->user->email ?? 'N/A' }}</td>
                                 <td><strong>TZS {{ number_format($withdrawal->amount, 2) }}</strong></td>
-                                <td><span class="badge bg-info text-dark">{{ strtoupper($withdrawal->method ?? $withdrawal->destination) }}</span></td>
-                                <td>{{ $withdrawal->account_number ?? $withdrawal->destination ?? 'N/A' }}</td>
+                                <td><span class="badge badge-info">{{ strtoupper($withdrawal->method) }}</span></td>
+                                <td>{{ $withdrawal->account_number }}</td>
                                 <td>
                                     <span class="badge bg-{{ 
                                         ($withdrawal->status == 'Approved' || $withdrawal->status == 'approved') ? 'success' : 
@@ -73,11 +83,11 @@
                                 <td>{{ $withdrawal->created_at->format('d/m/Y H:i') }}</td>
                                 <td>
                                     @if(strtolower($withdrawal->status) == 'pending')
-                                        <form action="{{ route('admin.vendors.withdrawals.approve', $withdrawal->id) }}" method="POST" onsubmit="return confirm('Una uhakika unataka kuidhinisha na kutuma malipo haya kwa vendor huyu?');">
+                                        <form action="{{ route('admin.vendors.withdrawals.approve', $withdrawal->id) }}" method="POST"
+                                            onsubmit="return confirm('Mfumo HAUTUMI pesa. Je, umeshamlipa vendor huyu?');">
                                             @csrf
-                                            @method('POST')
                                             <button type="submit" class="btn btn-sm btn-success">
-                                                <i class="fas fa-check-circle"></i> Approve & Lipa
+                                                <i class="fas fa-check-circle"></i> Nimeshalipa
                                             </button>
                                         </form>
                                     @else

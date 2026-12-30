@@ -305,7 +305,7 @@ public function handleClickPesaCallback(Request $request): array
             return;
         }
 
-        $commissionRate = 10;
+        $commissionRate = (float) (\App\Models\Setting::where('key', 'commission_rate')->value('value') ?? 10);
         $amount = ($order->total * $commissionRate) / 100;
 
         Commission::create([

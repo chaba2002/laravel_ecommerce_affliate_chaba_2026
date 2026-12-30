@@ -149,4 +149,8 @@ class Product extends Model
         : $trim($grams / 1000, 2) . ' kg';
 }
 
+public function owner() { return $this->belongsTo(User::class, 'user_id'); }
+
+public function isVendorProduct(): bool { return (bool) $this->owner?->hasRole('vendor'); }
+
 }

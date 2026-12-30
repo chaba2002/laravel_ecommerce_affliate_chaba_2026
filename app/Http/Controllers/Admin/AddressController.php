@@ -40,6 +40,7 @@ class AddressController extends Controller
         }
 
         $orders = $query->paginate(10)->withQueryString();
+        $orders->getCollection()->each->hideVendorDetails();
 
         // Mikoa yote iliyopo kwa filter
         $regions = Order::whereNotNull('region')->distinct()->pluck('region');
@@ -75,6 +76,7 @@ class AddressController extends Controller
     public function show(Order $order)
     {
         $order->load(['user', 'items.product', 'payments']);
+        $order->hideVendorDetails();
         return view('admin.addresses.show', compact('order'));
     }
 }

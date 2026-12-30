@@ -59,6 +59,9 @@
             @if(session('success'))
                 <div class="alert alert-success">{{ session('success') }}</div>
             @endif
+            @if(session('error'))
+            <div class="alert alert-danger">{{ session('error') }}</div>
+        @endif
             @if($errors->any())
                 <div class="alert alert-danger">
                     <ul>
@@ -71,13 +74,23 @@
 
             <div class="form-group">
                 <label for="amount">Kiasi cha Kutoa (Tsh)</label>
-                <input type="number" name="amount" class="form-control" id="amount" placeholder="Weka kiasi, mfano: 10000" required>
+                <input type="number" name="amount" id="amount" class="form-control"
+                    value="{{ old('amount') }}" min="5000" max="{{ floor($netBalance) }}" required>
             </div>
             <div class="form-group">
-                <label for="phone_or_bank">Namba ya Simu au Benki (Mfano: Tigo Pesa, M-Pesa)</label>
-                <input type="text" name="phone_or_bank" class="form-control" id="phone_or_bank" placeholder="Weka namba ya simu au jina la benki na akaunti" required>
+                <label for="method">Mtandao</label>
+                <select name="method" id="method" class="form-control" required>
+                    <option value="">-- Chagua --</option>
+                    @foreach(['Mpesa' => 'M-Pesa', 'Tigo' => 'Mix by Yas', 'Airtel' => 'Airtel Money', 'Halopesa' => 'HaloPesa'] as $value => $label)
+                        <option value="{{ $value }}" @selected(old('method') === $value)>{{ $label }}</option>
+                    @endforeach
+                </select>
             </div>
-        </div>
+            <div class="form-group">
+                <label for="phone_or_bank">Namba ya Simu</label>
+                <input type="text" name="phone_or_bank" id="phone_or_bank" class="form-control"
+                    value="{{ old('phone_or_bank') }}" placeholder="07XXXXXXXX" required>
+            </div>
         <div class="card-footer">
             <button type="submit" class="btn btn-primary">Tuma Ombi la Malipo</button>
         </div>
@@ -105,15 +118,13 @@
                     <tr>
                         <td>{{ $key + 1 }}</td>
                         <td>Tsh {{ number_format($item->amount) }}</td>
-                        <td>{{ $item->destination ?? $item->phone_or_bank ?? '-' }}</td>
+                        <td>{{ strtoupper($item->method) }} - {{ $item->account_number }}</td>
                         <td>
-                            @if($item->status == 'Approved')
-                                <span class="badge bg-success">Approved</span>
-                            @elseif($item->status == 'Rejected')
-                                <span class="badge bg-danger">Rejected</span>
-                            @else
-                                <span class="badge bg-warning">Pending</span>
-                            @endif
+                            @php
+                                $status = strtolower($item->status);
+                                $color = ['approved' => 'success', 'paid' => 'success', 'rejected' => 'danger'][$status] ?? 'warning';
+                            @endphp
+                            <span class="badge badge-{{ $color }}">{{ ucfirst($status) }}</span>
                         </td>
                         <td>{{ $item->created_at->format('d/m/Y H:i') }}</td>
                     </tr>

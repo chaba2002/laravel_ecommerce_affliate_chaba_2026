@@ -87,6 +87,7 @@ class WithdrawalController extends Controller
     {
         $withdrawals = Withdrawal::with('affiliate')
             ->latest()
+            ->whereNotNull('affiliate_id')
             ->paginate(15);
 
         return view('admin.withdrawals.index', compact('withdrawals'));

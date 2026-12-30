@@ -29,28 +29,41 @@ class WalletController extends Controller
         $netBalance = $totalEarnings - $platformFee;
 
         // Historia ya malipo aliyowahi kuomba (Withdrawal History)
-        $withdrawals = Withdrawal::where('user_id', $vendorId)->latest()->paginate(10);
+        $withdrawals = Withdrawal::where('user_id', auth()->id())->whereNull('affiliate_id')->latest()->paginate(10);
 
-        return view('vendor.wallet.index', compact('totalEarnings', 'platformFee', 'netBalance', 'withdrawals'));
+        //return view('vendor.wallet.index', compact('totalEarnings', 'platformFee', 'netBalance', 'withdrawals'));
+        return view('vendor.wallet.index', \App\Services\VendorBalance::summary(auth()->id()) + compact('withdrawals'));
     }
 
     // Kitendo cha vendor kuomba kutoa pesa (Request Payout)
-    public function requestPayout(Request $request)
-    {
-        $request->validate([
-            'amount' => 'required|numeric|min:5000', 
-            'phone_or_bank' => 'required|string',  
-        ]);
+  public function requestPayout(Request $request)
+{
+    $request->validate([
+        'amount'        => 'required|numeric|min:5000',
+        'method'        => 'required|in:Mpesa,Tigo,Airtel,Halopesa',
+        'phone_or_bank' => ['required', 'regex:/^(?:\+?255|0)[67]\d{8}$/'],
+    ]);
 
-        // Unaweza pia kuongeza hapa uhakiki kwamba kiasi anachotaka kutoa hakizidi salio lake halisi ($netBalance)
+    $ok = DB::transaction(function () use ($request) {
+        $user = \App\Models\User::lockForUpdate()->find(auth()->id());
 
-        Withdrawal::create([
-            'user_id' => auth()->id(),
-            'amount' => $request->amount,
-            'destination' => $request->phone_or_bank,
-            'status' => 'Pending', // Inasubiri idhini ya Admin
-        ]);
+        if ($request->amount > \App\Services\VendorBalance::summary($user->id)['netBalance']) {
+            return false;
+        }
 
-        return redirect()->back()->with('success', 'Ombi lako la kutوحةoapesa limetumwa kwa Admin kwa mafanikio!');
-    }
+        (new Withdrawal)->forceFill([
+            'user_id' => $user->id,
+             'amount' => $request->amount, 
+             'method' => $request->method === null ? 'manual' : $request->input('method'),
+            'account_number' => $request->phone_or_bank,
+             'account_name' => $user->name,
+            'status' => 'pending',
+        ])->save();
+
+        return true;
+    });
+
+    return back()->with($ok ? 'success' : 'error', $ok ? 'Ombi limetumwa kwa Admin.' : 'Salio halitoshi.');
+}
+
 }

@@ -4,32 +4,57 @@ namespace App\Http\Controllers\Vendor;
 
 use App\Http\Controllers\Controller;
 use App\Models\Order;
-use Illuminate\Http\Request;
 
 class OrderController extends Controller
 {
     public function index()
     {
-        $vendorId = auth()->id();
+        $vendorId = (int) auth()->id();
 
-        // Ongeza 'user' kwenye with() ili isome taarifa za mteja aliyesajiliwa
-        $orders = Order::whereHas('items.product', function($query) use ($vendorId) {
-            $query->where('user_id', $vendorId);
-        })->with(['user', 'items.product'])->latest()->paginate(15);
+        $orders = Order::whereHas('items.product', fn ($q) => $q->where('user_id', $vendorId))
+            ->with([
+                'user',
+                'items' => fn ($q) => $q->whereHas('product', fn ($pq) => $pq->where('user_id', $vendorId)),
+                'items.product',
+            ])
+            ->latest()
+            ->paginate(15);
+
+        $orders->getCollection()->each(fn (Order $order) => $this->onlyMine($order, $vendorId));
 
         return view('vendor.orders.index', compact('orders'));
     }
 
     public function show($id)
     {
-        $vendorId = auth()->id();
+        $vendorId = (int) auth()->id();
 
-        $order = Order::whereHas('items.product', function($query) use ($vendorId) {
-            $query->where('user_id', $vendorId);
-        })->with(['user', 'items.product' => function($query) use ($vendorId) {
-            $query->where('user_id', $vendorId);
-        }])->findOrFail($id);
+        $order = Order::whereHas('items.product', fn ($q) => $q->where('user_id', $vendorId))
+            ->with([
+                'user',
+                'items' => fn ($q) => $q->whereHas('product', fn ($pq) => $pq->where('user_id', $vendorId)),
+                'items.product',
+            ])
+            ->findOrFail($id);
+
+        $this->onlyMine($order, $vendorId);
 
         return view('vendor.orders.show', compact('order'));
+    }
+
+    private function onlyMine(Order $order, int $vendorId): Order
+    {
+        $mine = $order->items
+            ->filter(fn ($item) => (int) ($item->product?->user_id) === $vendorId)
+            ->values();
+
+        $sum = (float) $mine->sum(fn ($item) => (float) $item->price * (int) $item->quantity);
+
+        $order->setRelation('items', $mine);
+        $order->setAttribute('delivery_fee', 0);
+        $order->setAttribute('subtotal', $sum);
+        $order->setAttribute('total', $sum);
+
+        return $order;
     }
 }

@@ -16,12 +16,15 @@ class OrderController extends Controller
                             ->latest()
                             ->paginate(15);
 
+            $orders->getCollection()->each->hideVendorDetails();
+
             return view('admin.orders.index', compact('orders'));
         }
 
     public function show(Order $order)
         {
             $order->load(['user', 'items.product', 'affiliate', 'payments']);
+            $order->hideVendorDetails();
 
             return view('admin.orders.show', compact('order'));
         }

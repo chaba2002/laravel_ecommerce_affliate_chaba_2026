@@ -4,42 +4,24 @@ namespace App\Http\Controllers\Vendor;
 
 use App\Http\Controllers\Controller;
 use App\Models\OrderItem;
-use App\Models\Withdrawal;
-use Illuminate\Http\Request;
+use App\Services\VendorBalance;
 use Illuminate\Support\Facades\DB;
 
 class ReportController extends Controller
 {
     public function index()
     {
-        $vendorId = auth()->id();
+        $vendorId = (int) auth()->id();
 
-        // 1. Jumla ya mauzo yote ya vendor (kwa oda zilizofika 'delivered')
-        $deliveredOrderItems = OrderItem::whereHas('product', function($query) use ($vendorId) {
-            $query->where('user_id', $vendorId);
-        })->whereHas('order', function($query) {
-            $query->where('order_status', 'delivered');
-        });
+        $summary = VendorBalance::summary($vendorId);
 
-        $totalEarnings = (clone $deliveredOrderItems)->sum(DB::raw('price * quantity'));
-        $totalItemsSold = (clone $deliveredOrderItems)->sum('quantity');
+        $deliveredQuery = OrderItem::whereHas('product', fn ($q) => $q->where('user_id', $vendorId))
+            ->whereHas('order', fn ($q) => $q->where('order_status', 'delivered')->where('payment_status', 'paid'));
 
-        // 2. Makato ya mfumo (Mfano: 10%)
-        $platformFee = $totalEarnings * 0.10;
-        $netBalance = $totalEarnings - $platformFee;
+        $totalItemsSold = (int) (clone $deliveredQuery)->sum('quantity');
 
-        // 3. Jumla ya Pesa alizowahi kutoa (Approved Withdrawals)
-        $totalWithdrawn = Withdrawal::where('user_id', $vendorId)
-            ->where('status', 'Approved')
-            ->sum('amount');
-
-        // 4. Mauzo ya kila mwezi ya vendor (Monthly Sales Trend)
-        $monthlySales = OrderItem::whereHas('product', function($query) use ($vendorId) {
-                $query->where('user_id', $vendorId);
-            })
-            ->whereHas('order', function($query) {
-                $query->where('order_status', 'delivered');
-            })
+        $monthlySales = OrderItem::whereHas('product', fn ($q) => $q->where('user_id', $vendorId))
+            ->whereHas('order', fn ($q) => $q->where('order_status', 'delivered')->where('payment_status', 'paid'))
             ->select(
                 DB::raw("DATE_FORMAT(order_items.created_at, '%M %Y') as month"),
                 DB::raw("MIN(order_items.created_at) as sort_date"),
@@ -50,10 +32,8 @@ class ReportController extends Controller
             ->orderBy('sort_date', 'desc')
             ->get();
 
-        // 5. Orodha ya bidhaa zake zilizouza zaidi (Top Products)
-        $topProducts = OrderItem::whereHas('product', function($query) use ($vendorId) {
-                $query->where('user_id', $vendorId);
-            })
+        $topProducts = OrderItem::whereHas('product', fn ($q) => $q->where('user_id', $vendorId))
+            ->whereHas('order', fn ($q) => $q->where('order_status', 'delivered')->where('payment_status', 'paid'))
             ->join('products', 'order_items.product_id', '=', 'products.id')
             ->select(
                 'products.name',
@@ -65,12 +45,8 @@ class ReportController extends Controller
             ->limit(5)
             ->get();
 
-        return view('vendor.reports.index', compact(
-            'totalEarnings',
+        return view('vendor.reports.index', $summary + compact(
             'totalItemsSold',
-            'platformFee',
-            'netBalance',
-            'totalWithdrawn',
             'monthlySales',
             'topProducts'
         ));

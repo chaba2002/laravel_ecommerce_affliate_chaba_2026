@@ -22,6 +22,8 @@ class PaymentController extends Controller
     {
         $payment->load(['order.user', 'order.items.product', 'order.affiliate']);
 
+        $payment->order->hideVendorDetails();
+
         return view('admin.payments.show', compact('payment'));
     }
 

@@ -17,4 +17,11 @@ class OrderItem extends Model
     {
         return $this->belongsTo(Product::class);
     }
+
+        protected static function booted(): void
+    {
+        static::creating(function ($item) {
+            $item->platform_rate = (float) (\App\Models\Setting::where('key', 'vendor_commission_rate')->value('value') ?? 10);
+        });
+    }
 }
