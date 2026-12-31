@@ -306,7 +306,7 @@ public function handleClickPesaCallback(Request $request): array
         }
 
         $commissionRate = (float) (\App\Models\Setting::where('key', 'commission_rate')->value('value') ?? 10);
-        $amount = ($order->total * $commissionRate) / 100;
+        $amount = round(($order->subtotal * $commissionRate) / 100, 2); // bila usafiri
 
         Commission::create([
             'affiliate_id' => $order->affiliate_id,

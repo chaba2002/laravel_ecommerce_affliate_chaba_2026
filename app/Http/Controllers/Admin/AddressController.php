@@ -12,7 +12,7 @@ class AddressController extends Controller
     /**
      * Orodha ya orders na anwani zao (kwa admin kutuma mzigo)
      */
-    public function index(Request $request)
+         public function index(Request $request)
     {
         $query = Order::with(['user', 'items.product', 'courier'])->latest();
 
@@ -53,18 +53,19 @@ class AddressController extends Controller
     /**
      * Badilisha status ya delivery ya order
      */
-    public function updateStatus(Request $request, Order $order)
+        public function updateStatus(Request $request, Order $order)
     {
         $request->validate([
             'order_status' => 'required|in:pending,processing,shipped,delivered,cancelled',
         ]);
 
-        $order->update([
-            'order_status' => $request->order_status,
-        ]);
+        $order->update(['order_status' => $request->order_status]);
 
-        // Notify customer (optional - kama una notification system)
-        // $order->user?->notify(new OrderStatusUpdated($order));
+        if ($request->order_status === 'delivered' && $order->payment_status === 'paid') {
+            \App\Models\Commission::where('order_id', $order->id)
+                ->where('status', 'pending')
+                ->update(['status' => 'approved']);
+        }
 
         return redirect()->back()
             ->with('success', "Order #{$order->order_number} imebadilishwa kuwa: " . ucfirst($request->order_status));
@@ -73,7 +74,7 @@ class AddressController extends Controller
     /**
      * Onyesha maelezo kamili ya anwani ya order moja
      */
-    public function show(Order $order)
+        public function show(Order $order)
     {
         $order->load(['user', 'items.product', 'payments']);
         $order->hideVendorDetails();
