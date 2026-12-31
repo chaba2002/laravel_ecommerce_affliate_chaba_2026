@@ -188,6 +188,8 @@ Route::prefix('vendor')->middleware(['auth', 'role:vendor'])->name('vendor.')->g
 
     // Vendor Products Management
     Route::resource('products', VendorProductController::class);
+    Route::delete('products/image/{image}', [\App\Http\Controllers\Vendor\ProductController::class, 'deleteImage'])
+    ->name('products.delete-image');
 
     // Vendor Orders (Oda za bidhaa za vendor husika)
     Route::get('/orders', [VendorOrderController::class, 'index'])->name('orders.index');

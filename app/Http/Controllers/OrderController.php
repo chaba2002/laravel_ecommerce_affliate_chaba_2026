@@ -238,22 +238,6 @@ class OrderController extends Controller
         return $affiliateId;
     }
 
-    private function getAffiliateIdFromSession(): ?int
-    {
-        if (session('referral_affiliate_id')) {
-            return (int) session('referral_affiliate_id');
-        }
-
-        $code = session('referral');
-        if (!$code) {
-            return null;
-        }
-
-        $id = User::where('referral_code', $code)->value('id');
-
-        return $id ? (int) $id : null;
-    }
-
     private function attachReferralToLoggedInCustomer(int $affiliateId): void
     {
         $user = auth()->user();
