@@ -122,14 +122,17 @@
     <section class="bg-gray-50 py-12">
         <div class="max-w-7xl mx-auto px-6">
             <div class="flex justify-between items-center mb-8">
-                <h2 class="text-3xl font-bold">
-                    {{ parseTrans($settings['latest_title'] ?? null, __('Bidhaa Mpya')) }}
-                </h2>
-                <a href="{{ route('products.index') }}"
-                   class="text-green-600 hover:text-green-700 font-medium text-sm">
-                    {{ __('Ona Zote') }} <i class="fas fa-arrow-right ml-1"></i>
-                </a>
-            </div>
+    <h2 class="text-3xl font-bold">
+        {{ app()->getLocale() == 'en'
+            ? (parseTrans($settings['latest_title_en'] ?? null) ?: 'New Products')
+            : (parseTrans($settings['latest_title'] ?? null) ?: 'Bidhaa Mpya') }}
+    </h2>
+    <a href="{{ route('products.index') }}"
+       class="text-green-600 hover:text-green-700 font-medium text-sm">
+        {{ app()->getLocale() == 'en' ? 'View All' : 'Ona Zote' }} <i class="fas fa-arrow-right ml-1"></i>
+    </a>
+</div>
+
             <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
                 @foreach($latestProducts ?? [] as $product)
                     @include('components.product-card', ['product' => $product])

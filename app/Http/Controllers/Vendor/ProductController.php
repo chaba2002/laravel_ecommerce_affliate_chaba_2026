@@ -190,21 +190,41 @@ class ProductController extends Controller
         return back()->with('success', 'Picha imefutwa mafanikio!');
     }
 
-    public function destroy(Product $product)
-    {
-        if ($product->user_id !== auth()->id()) {
-            abort(403);
-        }
-
-        // Futa picha zote za bidhaa hii kutoka storage
-        foreach ($product->images as $img) {
-            if (Storage::disk('public')->exists($img->image)) {
-                Storage::disk('public')->delete($img->image);
-            }
-        }
-
-        $product->delete();
-
-        return redirect()->route('vendor.products.index')->with('success', 'Bidhaa imefutwa!');
+public function destroy(Product $product)
+{
+    if ($product->user_id !== auth()->id()) {
+        abort(403);
     }
+
+    if ($product->orderItems()->exists() || $product->children()->exists()) {
+        return $this->deactivate($product);
+    }
+
+    $paths = $product->images()->pluck('image')->all();
+
+    try {
+        \Illuminate\Support\Facades\DB::transaction(function () use ($product) {
+            \App\Models\CartItem::where('product_id', $product->id)->delete();
+            $product->images()->delete();
+            $product->delete();
+        });
+    } catch (\Illuminate\Database\QueryException $e) {
+        report($e);
+
+        return $this->deactivate($product); // ina uhusiano mwingine
+    }
+
+    Storage::disk('public')->delete($paths); // baada tu ya kufuta kufaulu
+
+    return redirect()->route('vendor.products.index')->with('success', 'Bidhaa imefutwa!');
+}
+
+private function deactivate(Product $product)
+{
+    \App\Models\CartItem::where('product_id', $product->id)->delete();
+    $product->update(['is_active' => false]);
+
+    return redirect()->route('vendor.products.index')
+        ->with('success', 'Bidhaa ina historia, kwa hiyo imezimwa badala ya kufutwa.');
+}
 }

@@ -76,18 +76,22 @@
             @endif
 
            {{-- Kuonyesha Tarehe ya Kuanguliwa kwenye Kadi ya Bidhaa --}}
+           {{-- Kuonyesha Tarehe ya Kuanguliwa kwenye Kadi ya Bidhaa --}}
             @if($product->hatch_date)
                 <p class="text-[11px] sm:text-xs text-blue-600 font-medium mb-1.5">
-                    <i class="fas fa-calendar-alt"></i> Tarehe ya vifaranga: 
+                    <i class="fas fa-calendar-alt"></i>
+                    {{ app()->getLocale() == 'en' ? 'Hatch date' : 'Tarehe ya vifaranga' }}:
                     {{ is_string($product->hatch_date) ? \Carbon\Carbon::parse($product->hatch_date)->format('Y-m-d') : $product->hatch_date->format('Y-m-d') }}
                 </p>
             @endif
 
             @if($product->chick_age_days)
                 <p class="text-[11px] sm:text-xs text-indigo-600 font-medium mb-1.5">
-                    <i class="fas fa-clock"></i> Umri: siku {{ $product->chick_age_days }}
+                    <i class="fas fa-clock"></i>
+                    {{ app()->getLocale() == 'en' ? 'Age: ' . $product->chick_age_days . ' ' . ($product->chick_age_days == 1 ? 'day' : 'days') : 'Umri: siku ' . $product->chick_age_days }}
                 </p>
             @endif
+
 
             @if($product->formatted_weight)
                 <p class="text-[11px] sm:text-xs text-orange-600 font-medium mb-1.5">
