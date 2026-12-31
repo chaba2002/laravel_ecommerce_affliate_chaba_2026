@@ -12,9 +12,7 @@ class Kernel extends ConsoleKernel
      */
     protected function schedule(Schedule $schedule)
     {
-        $schedule->command('orders:clean-expired')->hourly();
-        Schedule::command('orders:cancel-stale --minutes=120')->hourly();
-        Schedule::command('orders:cleanup-expired')->hourly();
+        $schedule->command('orders:expire-unpaid')->everyFiveMinutes()->withoutOverlapping();
     }
 
     /**

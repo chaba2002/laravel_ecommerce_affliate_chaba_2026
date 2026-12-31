@@ -61,6 +61,7 @@ class PaymentController extends Controller
     public function processClickPesa(Request $request, Order $order)
     {
         $this->authorizeOrder($order);
+        abort_if($order->order_status === 'cancelled', 422, 'Order hii imeisha muda. Tafadhali agiza upya.');
         $request->validate([
             'phone'    => 'required|string',
             'provider' => 'required|in:' . implode(',', $this->enabledProviders()),
