@@ -251,6 +251,7 @@ class OrderController extends Controller
     public function success($id)
     {
         $order = Order::with('items.product')->findOrFail($id);
+        $this->authorizeOrder($order);
 
         $isOwner      = auth()->check() && (int) $order->user_id === (int) auth()->id();
         $isGuestOrder = in_array($order->id, session('guest_orders', []), true);

@@ -127,6 +127,7 @@ class PaymentController extends Controller
     public function success($orderId)
     {
         $order = Order::with('items.product')->findOrFail($orderId);
+        $this->authorizeOrder($order);
         $this->clearCustomerCart($order);
         
         return view('payments.success', compact('order'));
@@ -138,20 +139,9 @@ class PaymentController extends Controller
     public function failed($orderId)
     {
         $order = Order::findOrFail($orderId);
+        $this->authorizeOrder($order);
 
         return view('payments.failed', compact('order'));
-    }
-
-    /**
-     * Kuthibitishe Malipo kwa Mikono (Admin Only)
-     */
-    public function confirm(Order $order)
-    {
-        $this->paymentService->verifyPayment(new Request(['order_id' => $order->id]));
-        $this->clearCustomerCart($order);
-
-        return redirect()->back()
-                         ->with('success', 'Order imethibitishwa na malipo yamepokelewa.');
     }
 
     public function generateCommission(Order $order)

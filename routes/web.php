@@ -103,19 +103,6 @@ Route::get('/payment/{order}/initiate', [PaymentController::class, 'initiate'])-
 Route::get('/payment/success/{order}', [PaymentController::class, 'success'])->name('payment.success');
 Route::get('/payment/failed/{order}', [PaymentController::class, 'failed'])->name('payment.failed');
 
-Route::get('/clickpesa/test-balance', function (ClickPesaService $clickPesa) {
-    $token = $clickPesa->getAccessToken();
-
-    $response = Http::withHeaders([
-        'Authorization' => 'Bearer ' . $token,
-        'Accept'        => 'application/json',
-    ])->get('https://api.clickpesa.com/third-parties/account/balance');
-
-    return response()->json([
-        'status' => $response->status(),
-        'body'   => $response->json() ?? $response->body(),
-    ]);
-});
 
 // ========================
 // AUTHENTICATION ROUTES
@@ -276,22 +263,7 @@ Route::post('/vendors/withdrawals/{withdrawal}/revert', [VendorWithdrawalControl
 // UTILITY & LANGUAGE ROUTES
 // ========================
 
-// Test Route ya ClickPesa Token Integration
-Route::get('/clickpesa/test-token', function (ClickPesaService $clickPesa) {
-    try {
-        $token = $clickPesa->getAccessToken();
 
-        return response()->json([
-            'status' => 'SUCCESS',
-            'token'  => $token
-        ]);
-    } catch (\Exception $e) {
-        return response()->json([
-            'status'  => 'FAILED',
-            'message' => $e->getMessage()
-        ], 500);
-    }
-});
 
 // Route ya kubadilisha lugha
 Route::get('/lang/{locale}', [LanguageController::class, 'switchLanguage'])->name('lang.switch');

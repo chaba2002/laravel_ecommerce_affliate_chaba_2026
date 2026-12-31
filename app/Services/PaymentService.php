@@ -255,46 +255,6 @@ public function handleClickPesaCallback(Request $request): array
         ]);
     }
 
-    public function verifyPayment(Request $request)
-    {
-        $orderId = $request->input('order_id');
-        $order = Order::findOrFail($orderId);
-
-        $payment = Payment::where('order_id', $order->id)->firstOrFail();
-
-        if ($order->payment_status !== 'paid') {
-            DB::transaction(function () use ($order, $payment) {
-                $payment->update([
-                    'status'  => 'success',
-                    'paid_at' => now(),
-                ]);
-
-                $order->update([
-                    'payment_status' => 'paid',
-                    'order_status'   => 'processing',
-                ]);
-
-                $order->loadMissing('items.product');
-                foreach ($order->items as $item) {
-                    if ($item->product) {
-                        $item->product->decrement('stock', $item->quantity);
-                    }
-                }
-
-                $this->clearUserOrGuestCart($order);
-
-                $this->generateCommission($order);
-            });
-
-            $this->sendPaidSms($order);
-        }
-
-        return [
-            'status'   => 'success',
-            'order_id' => $order->id,
-        ];
-    }
-
     public function generateCommission(Order $order)
     {
         if (!$order->affiliate_id) {
