@@ -267,6 +267,9 @@ Route::prefix('admin')->middleware(['auth', 'role:admin|sub-admin'])->name('admi
     
     Route::get('/vendors/withdrawals', [VendorWithdrawalController::class, 'index'])->name('vendors.withdrawals');
     Route::post('/vendors/withdrawals/{withdrawal}/approve', [VendorWithdrawalController::class, 'approve'])->name('vendors.withdrawals.approve');
+    Route::post('/vendors/withdrawals/{withdrawal}/pay', [VendorWithdrawalController::class, 'pay'])->name('vendors.withdrawals.pay');
+Route::post('/vendors/withdrawals/{withdrawal}/reject', [VendorWithdrawalController::class, 'reject'])->name('vendors.withdrawals.reject');
+Route::post('/vendors/withdrawals/{withdrawal}/revert', [VendorWithdrawalController::class, 'revert'])->name('vendors.withdrawals.revert');
 });
 
 // ========================

@@ -57,14 +57,25 @@
                         @forelse($withdrawals as $withdrawal)
                             @php
                                 $status = strtolower($withdrawal->status ?? 'pending');
-                                $color = match ($status) {
+                                $badgeColor = match ($status) {
                                     'approved', 'paid' => 'success',
                                     'pending' => 'warning',
                                     default => 'danger',
                                 };
+                                $hakiki = $status === 'approved' && str_starts_with((string) $withdrawal->notes, 'HAKIKI');
+                                $buttons = [];
+                                if ($status === 'pending') {
+                                    $buttons = [
+                                        ['pay', 'Lipa kwa ClickPesa', 'success', 'Tuma pesa sasa?'],
+                                        ['approve', 'Nimeshalipa kwa mkono', 'primary', 'Umeshamlipa vendor?'],
+                                    ];
+                                } elseif ($hakiki) {
+                                    $buttons = [
+                                        ['approve', 'Pesa imefika', 'success', 'Umethibitisha ClickPesa?'],
+                                        ['revert', 'Haikutumwa', 'warning', 'Una uhakika pesa HAIKUTUMWA?'],
+                                    ];
+                                }
                             @endphp
-                            <span class="badge badge-{{ $color }}">{{ ucfirst($status) }}</span>
-
                             <tr>
                                 <td>#{{ $withdrawal->id }}</td>
                                 <td>{{ $withdrawal->user->name ?? 'Vendor Asiyejulikana' }}</td>
@@ -73,24 +84,33 @@
                                 <td><span class="badge badge-info">{{ strtoupper($withdrawal->method) }}</span></td>
                                 <td>{{ $withdrawal->account_number }}</td>
                                 <td>
-                                    <span class="badge bg-{{ 
-                                        ($withdrawal->status == 'Approved' || $withdrawal->status == 'approved') ? 'success' : 
-                                        (($withdrawal->status == 'Pending' || $withdrawal->status == 'pending') ? 'warning' : 'danger') 
-                                    }}">
-                                        {{ ucfirst($withdrawal->status) }}
-                                    </span>
+                                    <span class="badge badge-{{ $badgeColor }}">{{ ucfirst($status) }}</span>
+                                    @if($withdrawal->notes)
+                                        <small class="d-block text-muted mt-1">{{ $withdrawal->notes }}</small>
+                                    @endif
                                 </td>
-                                <td>{{ $withdrawal->created_at->format('d/m/Y H:i') }}</td>
+                                <td>{{ optional($withdrawal->created_at)->format('d/m/Y H:i') }}</td>
                                 <td>
-                                    @if(strtolower($withdrawal->status) == 'pending')
-                                        <form action="{{ route('admin.vendors.withdrawals.approve', $withdrawal->id) }}" method="POST"
-                                            onsubmit="return confirm('Mfumo HAUTUMI pesa. Je, umeshamlipa vendor huyu?');">
+                                    @foreach($buttons as [$action, $label, $btnColor, $ask])
+                                        <form action="{{ route('admin.vendors.withdrawals.' . $action, $withdrawal) }}"
+                                              method="POST"
+                                              class="d-inline"
+                                              data-confirm="{{ $ask }}"
+                                              onsubmit="return confirm(this.dataset.confirm)">
                                             @csrf
-                                            <button type="submit" class="btn btn-sm btn-success">
-                                                <i class="fas fa-check-circle"></i> Nimeshalipa
-                                            </button>
+                                            <button type="submit" class="btn btn-sm btn-{{ $btnColor }} mb-1">{{ $label }}</button>
                                         </form>
-                                    @else
+                                    @endforeach
+
+                                    @if($status === 'pending')
+                                        <form action="{{ route('admin.vendors.withdrawals.reject', $withdrawal) }}"
+                                              method="POST"
+                                              class="d-flex mt-1">
+                                            @csrf
+                                            <input type="text" name="reason" class="form-control form-control-sm mr-1" placeholder="Sababu" required>
+                                            <button type="submit" class="btn btn-sm btn-danger">Kataa</button>
+                                        </form>
+                                    @elseif(! $hakiki)
                                         <span class="text-muted"><i class="fas fa-check text-success"></i> Imekamilika</span>
                                     @endif
                                 </td>
@@ -106,7 +126,6 @@
                 </table>
             </div>
 
-            {{-- Sehemu ya Pagination --}}
             <div class="d-flex justify-content-center mt-3">
                 {{ $withdrawals->links() }}
             </div>

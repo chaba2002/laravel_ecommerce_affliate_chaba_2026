@@ -60,8 +60,8 @@
                 <div class="alert alert-success">{{ session('success') }}</div>
             @endif
             @if(session('error'))
-            <div class="alert alert-danger">{{ session('error') }}</div>
-        @endif
+                <div class="alert alert-danger">{{ session('error') }}</div>
+            @endif
             @if($errors->any())
                 <div class="alert alert-danger">
                     <ul>
@@ -91,6 +91,7 @@
                 <input type="text" name="phone_or_bank" id="phone_or_bank" class="form-control"
                     value="{{ old('phone_or_bank') }}" placeholder="07XXXXXXXX" required>
             </div>
+        </div>
         <div class="card-footer">
             <button type="submit" class="btn btn-primary">Tuma Ombi la Malipo</button>
         </div>
@@ -125,6 +126,9 @@
                                 $color = ['approved' => 'success', 'paid' => 'success', 'rejected' => 'danger'][$status] ?? 'warning';
                             @endphp
                             <span class="badge badge-{{ $color }}">{{ ucfirst($status) }}</span>
+                            @if($item->status === 'rejected')
+                                <small class="d-block text-muted">{{ $item->notes }}</small>
+                            @endif
                         </td>
                         <td>{{ $item->created_at->format('d/m/Y H:i') }}</td>
                     </tr>
