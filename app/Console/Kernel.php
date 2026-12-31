@@ -13,6 +13,13 @@ class Kernel extends ConsoleKernel
     protected function schedule(Schedule $schedule)
     {
         $schedule->command('orders:expire-unpaid')->everyFiveMinutes()->withoutOverlapping();
+
+        $schedule->call(function () {
+    \App\Models\Cart::whereHas('items')
+        ->whereDoesntHave('items', fn ($q) => $q->where('updated_at', '>', now()->subMinutes(15)))
+        ->get()
+        ->each(fn ($cart) => $cart->items()->delete());
+})->everyMinute()->name('futa-cart-za-zamani')->withoutOverlapping();
     }
 
     /**
