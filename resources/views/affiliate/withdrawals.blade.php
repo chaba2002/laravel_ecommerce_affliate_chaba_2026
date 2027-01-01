@@ -7,419 +7,252 @@
 @endsection
 
 @section('content')
+@php
+    $minimum   = (float) $minWithdrawal;
+    $maximum   = floor((float) $availableBalance);
+    $canAsk    = $maximum >= $minimum && !empty($enabledMethods);
+    $methods   = [
+        'mpesa'   => ['M-Pesa', '#e91e63'],
+        'mix'     => ['Mix by Yas', '#6f42c1'],
+        'airtel'  => ['Airtel Money', '#c62828'],
+        'halotel' => ['HaloPesa', '#ff6f00'],
+    ];
+    $quickAmounts = array_filter(
+        array_unique([$minimum, $minimum * 2, $minimum * 5, $minimum * 10]),
+        fn ($amount) => $amount <= $maximum
+    );
+@endphp
 
-{{-- Alerts --}}
-@if(session('success'))
-    <div class="alert alert-success alert-dismissible fade show" role="alert">
-        <button type="button" class="close" data-dismiss="alert" aria-label="Close">
-            <span aria-hidden="true">&times;</span>
-        </button>
-        <i class="fas fa-check-circle mr-2"></i> {{ session('success') }}
-    </div>
-@endif
+@foreach(['success' => 'check-circle', 'error' => 'exclamation-circle'] as $type => $icon)
+    @if(session($type))
+        <div class="alert alert-{{ $type === 'error' ? 'danger' : 'success' }} alert-dismissible fade show" role="alert">
+            <button type="button" class="close" data-dismiss="alert" aria-label="Funga">
+                <span aria-hidden="true">&times;</span>
+            </button>
+            <i class="fas fa-{{ $icon }} mr-2"></i> {{ session($type) }}
+        </div>
+    @endif
+@endforeach
 
-@if(session('error'))
-    <div class="alert alert-danger alert-dismissible fade show" role="alert">
-        <button type="button" class="close" data-dismiss="alert" aria-label="Close">
-            <span aria-hidden="true">&times;</span>
-        </button>
-        <i class="fas fa-exclamation-circle mr-2"></i> {{ session('error') }}
-    </div>
-@endif
-
-{{-- Balance Cards --}}
 <div class="row mb-4">
-    <div class="col-md-4">
-        <div class="small-box bg-success">
-            <div class="inner">
-                <h3>Tsh {{ number_format($availableBalance) }}</h3>
-                <p>Salio Inayopatikana</p>
+    @foreach([
+        ['success', $availableBalance, 'Salio linalopatikana', 'check-circle'],
+        ['warning', $pendingWithdrawals, 'Inasubiri idhini', 'clock'],
+        ['info', $totalWithdrawn, 'Jumla uliyopokea', 'coins'],
+    ] as [$color, $value, $label, $icon])
+        <div class="col-md-4">
+            <div class="small-box bg-{{ $color }}">
+                <div class="inner">
+                    <h3>Tsh {{ number_format($value) }}</h3>
+                    <p>{{ $label }}</p>
+                </div>
+                <div class="icon"><i class="fas fa-{{ $icon }}"></i></div>
             </div>
-            <div class="icon"><i class="fas fa-check-circle"></i></div>
         </div>
-    </div>
-    <div class="col-md-4">
-        <div class="small-box bg-warning">
-            <div class="inner">
-                <h3>Tsh {{ number_format($pendingWithdrawals) }}</h3>
-                <p>Inasubiri Idhini</p>
-            </div>
-            <div class="icon"><i class="fas fa-clock"></i></div>
-        </div>
-    </div>
-    <div class="col-md-4">
-        <div class="small-box bg-info">
-            <div class="inner">
-                <h3>Tsh {{ number_format($totalWithdrawn) }}</h3>
-                <p>Jumla Uliyopokea</p>
-            </div>
-            <div class="icon"><i class="fas fa-coins"></i></div>
-        </div>
-    </div>
+    @endforeach
 </div>
 
 <div class="row">
-
-    {{-- ===== FOMU ===== --}}
     <div class="col-md-5">
         <div class="card card-success card-outline">
             <div class="card-header">
-                <h3 class="card-title">
-                    <i class="fas fa-paper-plane mr-2"></i> Ombi Jipya
-                </h3>
+                <h3 class="card-title"><i class="fas fa-paper-plane mr-2"></i> Ombi jipya</h3>
             </div>
             <div class="card-body">
-
-                @if($availableBalance < $minWithdrawal)
+                @if(empty($enabledMethods))
+                    <div class="alert alert-secondary">Utoaji wa pesa umesimamishwa kwa sasa.</div>
+                @elseif($maximum < $minimum)
                     <div class="alert alert-warning">
-                        <i class="fas fa-exclamation-triangle mr-2"></i>
-                        Salio yako <strong>Tsh {{ number_format($availableBalance) }}</strong>
-                        ni chini ya kiwango cha chini cha <strong>Tsh {{ number_format($minWithdrawal) }}</strong>.
-                        Endelea kupata commissions zaidi.
+                        Salio lako ni dogo kuliko kiwango cha chini cha
+                        <strong>Tsh {{ number_format($minimum) }}</strong>.
                     </div>
                 @endif
 
                 <form action="{{ route('affiliate.withdrawals.store') }}" method="POST" id="withdrawal-form">
                     @csrf
-
-                    {{-- Kiasi --}}
-                    <div class="form-group">
-                        <label class="font-weight-bold">
-                            Kiasi cha Kutoa <span class="text-danger">*</span>
-                        </label>
-                        <div class="input-group input-group-lg">
-                            <div class="input-group-prepend">
-                                <span class="input-group-text font-weight-bold bg-light">Tsh</span>
+                    <fieldset {{ $canAsk ? '' : 'disabled' }}>
+                        <div class="form-group">
+                            <label for="amount">Kiasi cha kutoa <span class="text-danger">*</span></label>
+                            <div class="input-group input-group-lg">
+                                <div class="input-group-prepend">
+                                    <span class="input-group-text">Tsh</span>
+                                </div>
+                                <input type="number" name="amount" id="amount" inputmode="numeric"
+                                       class="form-control @error('amount') is-invalid @enderror"
+                                       min="{{ $minimum }}" max="{{ $maximum }}" step="1"
+                                       placeholder="{{ $minimum }}" value="{{ old('amount') }}" required>
                             </div>
-                            <input type="number"
-                                   name="amount"
-                                   id="amount"
-                                   class="form-control @error('amount') is-invalid @enderror"
-                                   placeholder="{{ $minWithdrawal }}"
-                                   min="{{ $minWithdrawal }}"
-                                   max="{{ $availableBalance }}"
-                                   step="1000"
-                                   value="{{ old('amount') }}"
-                                   oninput="updatePreview(this.value)"
-                                   {{ $availableBalance < $minWithdrawal ? 'disabled' : '' }}
-                                   required>
-                        </div>
-                        @error('amount')
-                            <span class="text-danger small">{{ $message }}</span>
-                        @enderror
+                            @error('amount')<span class="text-danger small">{{ $message }}</span>@enderror
 
-                        {{-- Quick Buttons --}}
-                        <div class="mt-2 d-flex flex-wrap" style="gap:6px">
-                            @foreach([$minWithdrawal, $minWithdrawal * 2, $minWithdrawal * 5, $minWithdrawal * 10] as $amt)
-                                @if($amt <= $availableBalance)
-                                    <button type="button"
-                                            class="btn btn-sm btn-outline-success"
-                                            onclick="setAmount({{ $amt }})">
-                                        {{ number_format($amt) }}
-                                    </button>
+                            <div class="mt-2">
+                                @foreach($quickAmounts as $amount)
+                                    <button type="button" class="btn btn-sm btn-outline-success mb-1"
+                                            data-amount="{{ $amount }}">{{ number_format($amount) }}</button>
+                                @endforeach
+                                @if($canAsk)
+                                    <button type="button" class="btn btn-sm btn-outline-primary mb-1"
+                                            data-amount="{{ $maximum }}">Toa yote</button>
                                 @endif
-                            @endforeach
-                            @if($availableBalance >= $minWithdrawal)
-                                <button type="button"
-                                        class="btn btn-sm btn-outline-primary"
-                                        onclick="setAmount({{ $availableBalance }})">
-                                    <i class="fas fa-star mr-1"></i>Toa Yote
-                                </button>
-                            @endif
-                        </div>
-
-                        {{-- Preview --}}
-                        <div id="amount-preview" class="mt-2 p-2 rounded small"
-                             style="display:none; background:#f0fff4; border:1px solid #c3e6cb">
-                            <i class="fas fa-info-circle mr-1 text-success"></i>
-                            Unatoa: <strong class="text-success" id="preview-text"></strong>
-                        </div>
-                    </div>
-
-                    {{-- Njia ya Malipo --}}
-                    <div class="form-group">
-                        <label class="font-weight-bold">
-                            Njia ya Kupokea <span class="text-danger">*</span>
-                        </label>
-                        <div class="row">
-                            @php
-                                $methods = [
-                                    'mpesa'   => ['M-Pesa',      '#e91e63', 'fa-mobile-alt'],
-                                    'mix'     => ['Mix by Yas',  '#6f42c1', 'fa-mobile-alt'],
-                                    'airtel'  => ['Airtel Money','#c62828', 'fa-mobile-alt'],
-                                    'halotel' => ['Halopesa',    '#ff6f00', 'fa-mobile-alt'],
-                                ];
-                            @endphp
-                            @foreach($methods as $val => [$label, $color, $icon])
-                                @continue(!in_array($val, $enabledMethods))
-                            <div class="col-6 mb-2">
-                                <label class="d-flex align-items-center p-2 border rounded m-0"
-                                       style="cursor:pointer; gap:8px"
-                                       id="card_{{ $val }}"
-                                       for="method_{{ $val }}">
-                                    <input type="radio" name="method" id="method_{{ $val }}"
-                                           value="{{ $val }}"
-                                           {{ old('method') == $val ? 'checked' : '' }}
-                                           onchange="selectMethod('{{ $val }}', '{{ $label }}')"
-                                           style="display:none">
-                                    <i class="fas {{ $icon }}" style="color:{{ $color }}; font-size:20px"></i>
-                                    <span class="font-weight-bold small">{{ $label }}</span>
-                                </label>
                             </div>
-                            @endforeach
                         </div>
-                        @error('method')
-                            <span class="text-danger small">{{ $message }}</span>
-                        @enderror
-                    </div>
 
-                    {{-- Account Number --}}
-                    <div class="form-group">
-                        <label class="font-weight-bold" id="acct-label">
-                            Namba ya Simu / Akaunti <span class="text-danger">*</span>
-                        </label>
-                        <div class="input-group">
-                            <div class="input-group-prepend">
-                                <span class="input-group-text">
-                                    <i class="fas fa-phone" id="acct-icon"></i>
-                                </span>
+                        <div class="form-group">
+                            <label>Njia ya kupokea <span class="text-danger">*</span></label>
+                            <div class="row">
+                                @foreach($methods as $value => [$label, $color])
+                                    @continue(!in_array($value, $enabledMethods))
+                                    <div class="col-6 mb-2">
+                                        <label class="method-card border rounded p-2 m-0 w-100">
+                                            <input type="radio" name="method" value="{{ $value }}"
+                                                   data-label="{{ $label }}" class="mr-2"
+                                                   @checked(old('method') === $value) required>
+                                            <i class="fas fa-mobile-alt mr-1" style="color: {{ $color }}"></i>
+                                            <span class="small font-weight-bold">{{ $label }}</span>
+                                        </label>
+                                    </div>
+                                @endforeach
                             </div>
-                            <input type="text" name="account_number" id="account_number"
+                            @error('method')<span class="text-danger small">{{ $message }}</span>@enderror
+                        </div>
+
+                        <div class="form-group">
+                            <label for="account_number">
+                                <span id="account-label">Namba ya simu</span> <span class="text-danger">*</span>
+                            </label>
+                            <input type="tel" name="account_number" id="account_number" inputmode="tel"
                                    class="form-control @error('account_number') is-invalid @enderror"
-                                   placeholder="0712345678"
+                                   pattern="(0|\+?255)[67][0-9]{8}" placeholder="07XXXXXXXX"
+                                   title="Mfano: 0712345678 au 255712345678"
                                    value="{{ old('account_number') }}" required>
+                            @error('account_number')<span class="text-danger small">{{ $message }}</span>@enderror
                         </div>
-                        @error('account_number')
-                            <span class="text-danger small">{{ $message }}</span>
-                        @enderror
-                    </div>
 
-                    {{-- Account Name --}}
-                    <div class="form-group">
-                        <label class="font-weight-bold">
-                            Jina la Mmiliki <span class="text-danger">*</span>
-                        </label>
-                        <div class="input-group">
-                            <div class="input-group-prepend">
-                                <span class="input-group-text"><i class="fas fa-user"></i></span>
-                            </div>
-                            <input type="text" name="account_name"
+                        <div class="form-group">
+                            <label for="account_name">Jina la mmiliki <span class="text-danger">*</span></label>
+                            <input type="text" name="account_name" id="account_name" maxlength="255"
                                    class="form-control @error('account_name') is-invalid @enderror"
-                                   placeholder="Jina kama kwenye akaunti"
                                    value="{{ old('account_name', auth()->user()->name) }}" required>
+                            @error('account_name')<span class="text-danger small">{{ $message }}</span>@enderror
                         </div>
-                        @error('account_name')
-                            <span class="text-danger small">{{ $message }}</span>
-                        @enderror
-                    </div>
 
-                    <button type="submit"
-                            class="btn btn-success btn-block btn-lg"
-                            {{ ($availableBalance < $minWithdrawal || empty($enabledMethods)) ? 'disabled' : '' }}
-                            onclick="return confirmSubmit()">
-                        <i class="fas fa-paper-plane mr-2"></i> Wasilisha Ombi
-                    </button>
+                        <button type="submit" id="submit-button" class="btn btn-success btn-block btn-lg">
+                            <i class="fas fa-paper-plane mr-2"></i> Wasilisha ombi
+                        </button>
+                    </fieldset>
                 </form>
-            </div>
-            <div class="card-footer text-muted small">
-                <i class="fas fa-info-circle mr-1"></i>
-                Kiwango cha chini: <strong>Tsh {{ number_format($minWithdrawal) }}</strong> &bull;
-                Ombi linashughulikiwa papo hapo / masaa machache.
             </div>
         </div>
     </div>
 
-    {{-- ===== HISTORIA ===== --}}
     <div class="col-md-7">
         <div class="card">
             <div class="card-header">
-                <h3 class="card-title">
-                    <i class="fas fa-history mr-2"></i> Historia ya Maombi
-                </h3>
+                <h3 class="card-title"><i class="fas fa-history mr-2"></i> Historia ya maombi</h3>
             </div>
-            <div class="card-body p-0">
-                @if(empty($enabledMethods))
-                    <div class="alert alert-secondary">Utoaji wa pesa umesimamishwa kwa sasa.</div>
-                @endif
-                        <table class="table table-hover mb-0">
+            <div class="card-body table-responsive p-0">
+                <table class="table table-hover mb-0">
                     <thead class="thead-light">
-                        <tr>
-                            <th>Tarehe</th>
-                            <th>Kiasi</th>
-                            <th>Njia</th>
-                            <th>Akaunti</th>
-                            <th>Hali</th>
-                        </tr>
+                        <tr><th>Tarehe</th><th>Kiasi</th><th>Njia</th><th>Akaunti</th><th>Hali</th></tr>
                     </thead>
                     <tbody>
                         @forelse($withdrawals as $w)
-                        <tr>
-                            <td>
-                                {{ $w->created_at->format('d M Y') }}
-                                <br><small class="text-muted">{{ $w->created_at->format('H:i') }}</small>
-                            </td>
-                            <td>
-                                <strong class="text-success">
-                                    Tsh {{ number_format($w->amount) }}
-                                </strong>
-                            </td>
-                            <td>
-                                @php
-                                    $colors = ['mpesa'=>'#e91e63', 'mix'=>'#6f42c1', 'airtel'=>'#c62828', 'halotel'=>'#ff6f00'];
-                                @endphp
-                                <i class="fas fa-mobile-alt mr-1"
-                                   style="color:{{ $colors[$w->method] ?? '#555' }}"></i>
-                                {{ strtoupper($w->method == 'mix' ? 'MIX BY YAS' : $w->method) }}
-                            </td>
-                            <td>
-                                <code>{{ $w->account_number }}</code>
-                                <br><small class="text-muted">{{ $w->account_name }}</small>
-                            </td>
-                            <td>
-                                @if($w->status === 'pending')
-                                    <span class="badge badge-warning">
-                                        <i class="fas fa-spinner fa-spin mr-1"></i> processing
-                                    </span>
-                                @elseif($w->status === 'approved')
-                                    <span class="badge badge-success">
-                                        <i class="fas fa-check-circle mr-1"></i> Imelipwa
-                                    </span>
+                            @php
+                                [$badge, $statusLabel] = match ($w->status) {
+                                    'approved', 'paid' => ['success', 'Imelipwa'],
+                                    'rejected' => ['danger', 'Imekataliwa'],
+                                    default => ['warning', 'Inasubiri'],
+                                };
+                            @endphp
+                            <tr>
+                                <td>
+                                    {{ $w->created_at->format('d M Y') }}
+                                    <small class="d-block text-muted">{{ $w->created_at->format('H:i') }}</small>
+                                </td>
+                                <td><strong class="text-success">Tsh {{ number_format($w->amount) }}</strong></td>
+                                <td>{{ $methods[$w->method][0] ?? strtoupper($w->method) }}</td>
+                                <td>
+                                    <code>{{ $w->account_number }}</code>
+                                    <small class="d-block text-muted">{{ $w->account_name }}</small>
+                                </td>
+                                <td>
+                                    <span class="badge badge-{{ $badge }}">{{ $statusLabel }}</span>
                                     @if($w->processed_at)
-                                        <br><small class="text-muted">
+                                        <small class="d-block text-muted">
                                             {{ \Carbon\Carbon::parse($w->processed_at)->format('d M Y') }}
                                         </small>
                                     @endif
-                                @else
-                                    <span class="badge badge-danger">
-                                        <i class="fas fa-times-circle mr-1"></i> Imekataliwa
-                                    </span>
-                                @endif
-                            </td>
-                        </tr>
+                                </td>
+                            </tr>
                         @empty
-                        <tr>
-                            <td colspan="5" class="text-center py-5 text-muted">
-                                <i class="fas fa-inbox fa-2x d-block mb-2"></i>
-                                Bado hujaomba kutoa pesa
-                            </td>
-                        </tr>
+                            <tr>
+                                <td colspan="5" class="text-center py-5 text-muted">Bado hujaomba kutoa pesa.</td>
+                            </tr>
                         @endforelse
                     </tbody>
                 </table>
             </div>
             @if($withdrawals->hasPages())
-            <div class="card-footer clearfix">
-                {{ $withdrawals->links('pagination::bootstrap-4') }}
-            </div>
+                <div class="card-footer">{{ $withdrawals->links('pagination::bootstrap-4') }}</div>
             @endif
         </div>
 
-        {{-- Kanuni --}}
-        <div class="card card-info card-outline mt-3">
+        <div class="card card-info card-outline">
             <div class="card-header">
-                <h3 class="card-title">
-                    <i class="fas fa-info-circle mr-2"></i> Kanuni za Utoaji
-                </h3>
+                <h3 class="card-title"><i class="fas fa-info-circle mr-2"></i> Kanuni za utoaji</h3>
             </div>
             <div class="card-body">
                 <ul class="mb-0">
-                    <li>Kiwango cha chini cha kutoa ni <strong>Tsh {{ number_format($minWithdrawal) }}</strong></li>
-                    <li>Ombi linashughulikiwa papo hapo au ndani ya muda mfupi</li>
-                    <li>Hakikisha jina la akaunti linafanana na laini yako</li>
-                    <li>Ombi likiwa <em>pending</em> haliwezi kufutwa — wasiliana na admin</li>
+                    <li>Kiwango cha chini ni <strong>Tsh {{ number_format($minimum) }}</strong>.</li>
+                    <li>Ombi hulipwa baada ya admin kuliidhinisha.</li>
+                    <li>Hakikisha namba na jina la mmiliki ni sahihi.</li>
+                    <li>Ombi linalosubiri haliwezi kufutwa. Wasiliana na admin.</li>
                 </ul>
             </div>
         </div>
     </div>
-
 </div>
+@endsection
 
+@section('css')
+<style>
+    .method-card { cursor: pointer; }
+    .method-card.selected { border-color: #28a745 !important; background: rgba(40, 167, 69, .1); }
+</style>
 @endsection
 
 @section('js')
 <script>
-const minWithdrawal = {{ $minWithdrawal }};
+document.addEventListener('DOMContentLoaded', function () {
+    const form = document.getElementById('withdrawal-form');
+    const amount = document.getElementById('amount');
+    const button = document.getElementById('submit-button');
 
-function setAmount(val) {
-    document.getElementById('amount').value = val;
-    updatePreview(val);
-}
-
-function updatePreview(val) {
-    const preview = document.getElementById('amount-preview');
-    const text    = document.getElementById('preview-text');
-    if (val && Number(val) >= minWithdrawal) {
-        text.textContent = 'Tsh ' + Number(val).toLocaleString();
-        preview.style.display = 'block';
-    } else {
-        preview.style.display = 'none';
-    }
-}
-
-function selectMethod(val, label) {
-    document.querySelectorAll('[id^="card_"]').forEach(el => {
-        el.style.borderColor = '';
-        el.style.background  = '';
+    form.querySelectorAll('[data-amount]').forEach(function (quick) {
+        quick.addEventListener('click', function () {
+            amount.value = quick.dataset.amount;
+        });
     });
-    
-    const card = document.getElementById('card_' + val);
-    if (card) {
-        card.style.borderColor = '#28a745';
-        card.style.background  = '#f0fff4';
-    }
 
-    const placeholders = {
-        mpesa: '0712345678', 
-        mix: '0712345678',
-        airtel: '0780345678', 
-        halotel: '0621234567'
-    };
-    const labels = {
-        mpesa: 'Namba ya M-Pesa', 
-        mix: 'Namba ya Mix by Yas',
-        airtel: 'Namba ya Airtel Money', 
-        halotel: 'Namba ya Halopesa'
-    };
-    const icons = {
-        mpesa: 'fa-mobile-alt', 
-        mix: 'fa-mobile-alt',
-        airtel: 'fa-mobile-alt', 
-        halotel: 'fa-mobile-alt'
-    };
-
-    document.getElementById('account_number').placeholder = placeholders[val] || '0712345678';
-    document.getElementById('acct-label').innerHTML =
-        (labels[val] || 'Namba ya Simu') + ' <span class="text-danger">*</span>';
-    document.getElementById('acct-icon').className = 'fas ' + (icons[val] || 'fa-phone');
-}
-
-function confirmSubmit() {
-    const amount = document.getElementById('amount').value;
-    const method = document.querySelector('input[name="method"]:checked');
-
-    if (!amount || Number(amount) < minWithdrawal) {
-        alert('Tafadhali ingiza kiasi cha angalau Tsh ' + minWithdrawal.toLocaleString());
-        return false;
+    function showSelectedMethod() {
+        form.querySelectorAll('input[name="method"]').forEach(function (radio) {
+            radio.closest('.method-card').classList.toggle('selected', radio.checked);
+            if (radio.checked) {
+                document.getElementById('account-label').textContent = 'Namba ya ' + radio.dataset.label;
+            }
+        });
     }
-    if (!method) {
-        alert('Tafadhali chagua njia ya malipo');
-        return false;
-    }
-    return confirm(
-        `Una uhakika unataka kutoa Tsh ${Number(amount).toLocaleString()}?\n` +
-        `Ombi litashughulikiwa hivi punde.`
-    );
-}
+    form.addEventListener('change', showSelectedMethod);
+    showSelectedMethod();
 
-document.addEventListener("DOMContentLoaded", function() {
-    const selectedMethod = document.querySelector('input[name="method"]:checked');
-    if (selectedMethod) {
-        selectMethod(selectedMethod.value, '');
-    }
-    const currentAmount = document.getElementById('amount').value;
-    if (currentAmount) {
-        updatePreview(currentAmount);
-    }
+    // Hufanya kazi baada tu ya browser kuhakiki fomu
+    form.addEventListener('submit', function (event) {
+        const question = 'Unataka kutoa Tsh ' + Number(amount.value).toLocaleString() + '?';
+        if (!confirm(question)) {
+            event.preventDefault();
+            return;
+        }
+        button.disabled = true; // zuia kubonyeza mara mbili
+    });
 });
 </script>
 @endsection
