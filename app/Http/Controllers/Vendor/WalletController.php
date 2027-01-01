@@ -32,14 +32,16 @@ class WalletController extends Controller
         $withdrawals = Withdrawal::where('user_id', auth()->id())->whereNull('affiliate_id')->latest()->paginate(10);
 
         //return view('vendor.wallet.index', compact('totalEarnings', 'platformFee', 'netBalance', 'withdrawals'));
-        return view('vendor.wallet.index', \App\Services\VendorBalance::summary(auth()->id()) + compact('withdrawals'));
+        return view('vendor.wallet.index', \App\Services\VendorBalance::summary(auth()->id())
+    + compact('withdrawals')
+    + ['minWithdrawal' => $this->minWithdrawal()]);
     }
 
     // Kitendo cha vendor kuomba kutoa pesa (Request Payout)
   public function requestPayout(Request $request)
 {
     $request->validate([
-        'amount'        => 'required|numeric|min:5000',
+        'amount' => 'required|numeric|min:' . $this->minWithdrawal(),
         'method'        => 'required|in:Mpesa,Tigo,Airtel,Halopesa',
         'phone_or_bank' => ['required', 'regex:/^(?:\+?255|0)[67]\d{8}$/'],
     ]);
@@ -64,6 +66,11 @@ class WalletController extends Controller
     });
 
     return back()->with($ok ? 'success' : 'error', $ok ? 'Ombi limetumwa kwa Admin.' : 'Salio halitoshi.');
+}
+
+    private function minWithdrawal(): float
+{
+    return max(1, (float) (\App\Models\Setting::where('key', 'min_withdrawal')->value('value') ?? 500));
 }
 
 }

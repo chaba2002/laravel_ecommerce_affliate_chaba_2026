@@ -75,7 +75,8 @@
             <div class="form-group">
                 <label for="amount">Kiasi cha Kutoa (Tsh)</label>
                 <input type="number" name="amount" id="amount" class="form-control"
-                    value="{{ old('amount') }}" min="5000" max="{{ floor($netBalance) }}" required>
+                        value="{{ old('amount') }}" min="{{ $minWithdrawal }}" max="{{ floor($netBalance) }}" step="1" required>
+                    <small class="text-muted">Kiwango cha chini: Tsh {{ number_format($minWithdrawal) }}</small>
             </div>
             <div class="form-group">
                 <label for="method">Mtandao</label>
@@ -93,7 +94,7 @@
             </div>
         </div>
         <div class="card-footer">
-            <button type="submit" class="btn btn-primary">Tuma Ombi la Malipo</button>
+            <button type="submit" class="btn btn-primary" @disabled($netBalance < $minWithdrawal)>Tuma Ombi la Malipo</button>
         </div>
     </form>
 </div>
