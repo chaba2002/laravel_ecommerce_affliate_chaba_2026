@@ -75,7 +75,7 @@ class AffiliateController extends Controller
         }
 
         // Pata bidhaa pamoja na search filter kama ipo
-        Product::where('is_active', true);
+        $query = Product::where('is_active', true);
 
         if ($request->has('search')) {
             $query->where('name', 'like', '%' . $request->search . '%');
