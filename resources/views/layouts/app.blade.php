@@ -49,22 +49,23 @@
 
     <title>@yield('title', $siteTitle . ' - ' . $siteDesc)</title>
     
-    {{-- Open Graph / Social Media Meta Tags za Kawaida --}}
+@hasSection('meta')
+    {{-- Tags maalum za ukurasa, mfano bidhaa --}}
+    <meta property="og:site_name" content="{{ $siteTitle }}">
+    @yield('meta')
+@else
     <meta property="og:site_name" content="{{ $siteTitle }}">
     <meta property="og:title" content="@yield('og_title', $siteTitle)">
     <meta property="og:description" content="@yield('og_description', $siteDesc)">
-    <meta property="og:image" content="@yield('og_image', $defaultImage)">
+    <meta property="og:image" content="@yield('og_image', url($defaultImage))">
     <meta property="og:url" content="{{ url()->current() }}">
     <meta property="og:type" content="@yield('og_type', 'website')">
 
-    {{-- X (Twitter) Card Tags --}}
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="@yield('og_title', $siteTitle)">
     <meta name="twitter:description" content="@yield('og_description', $siteDesc)">
-    <meta name="twitter:image" content="@yield('og_image', $defaultImage)">
-
-    {{-- Hapa ndipo meta maalum za kila ukurasa (kama za Bidhaa) zinapojazwa --}}
-    @yield('meta') 
+    <meta name="twitter:image" content="@yield('og_image', url($defaultImage))">
+@endif
 
     {{-- Favicon --}}
     @if(!empty($settings['favicon']))
