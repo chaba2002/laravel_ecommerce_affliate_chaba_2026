@@ -43,7 +43,10 @@
                     </td>
                     <td>{{ $product->name }}</td>
                     <td>{{ $product->category->name ?? '-' }}</td>
-                    <td>Tsh {{ number_format($product->price) }}</td>
+                    <td>
+                        Tsh {{ number_format($product->base_price) }}
+                        <small class="d-block text-muted">Mnunuzi ataona: Tsh {{ number_format($product->final_price) }}</small>
+                    </td>
                     <td>{{ $product->stock }}</td>
                     <td>
                         <span class="badge bg-{{ $product->is_active ? 'success' : 'danger' }}">

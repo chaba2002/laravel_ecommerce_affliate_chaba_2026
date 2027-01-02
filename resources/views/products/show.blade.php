@@ -5,7 +5,7 @@
 @section('meta')
     @php
         $productImg = ($product->images?->first()) ? Storage::url($product->images->first()->image) : asset('images/placeholder.jpg');
-        $prodTitle = ($product->display_name ?? $product->name) . ' - Tsh ' . number_format($product->discount_price ?? $product->price);
+        $prodTitle = ($product->display_name ?? $product->name) . ' - Tsh ' . number_format($product->final_price);
         $prodDesc = Str::limit(strip_tags($product->display_description ?? $product->description), 120);
         $prodImageUrl = url($productImg);
     @endphp
@@ -14,7 +14,7 @@
     <meta property="og:title" content="{{ $prodTitle }}">
     <meta property="og:description" content="{{ $prodDesc }}">
     <meta property="og:image" content="{{ $prodImageUrl }}">
-    <meta property="og:url" content="{{ url()->current() }}">
+    <meta property="og:url" content="{{ url()->full() }}">
     <meta property="og:type" content="product">
 
     <meta name="twitter:card" content="summary_large_image">
@@ -74,7 +74,7 @@
             </h1>
 
             <p class="text-green-600 text-2xl font-semibold mb-4">
-                Tsh {{ number_format($product->discount_price ?? $product->price) }}
+                Tsh {{ number_format($product->final_price) }}
             </p>
 
             {{-- Chagua umri / batch nyingine --}}
@@ -94,7 +94,7 @@
                         @else
                             {{ __('Kawaida') }}
                         @endif
-                        (Tsh {{ number_format($mainProduct->discount_price ?? $mainProduct->price) }})
+                        (Tsh {{ number_format($mainProduct->final_price) }})
                     </a>
 
                     @foreach($variants as $variant)
@@ -107,7 +107,7 @@
                             @else
                                 {{ __('Kundi jingine') }}
                             @endif
-                            (Tsh {{ number_format($variant->discount_price ?? $variant->price) }})
+                            (Tsh {{ number_format($variant->final_price) }})
                         </a>
                     @endforeach
                 </div>

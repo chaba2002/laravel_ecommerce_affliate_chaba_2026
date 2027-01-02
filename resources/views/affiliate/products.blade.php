@@ -63,12 +63,12 @@
 
                     <div class="card-body d-flex flex-column">
                         <h5 class="card-title font-weight-bold text-dark mb-1">{{ $product->name }}</h5>
-                        <p class="card-text text-success font-weight-bold mb-3">Tsh {{ number_format($product->price) }}</p>
+                        <p class="card-text text-success font-weight-bold mb-3">Tsh {{ number_format($product->final_price) }}</p>
                         
                         @php
                             $productRefLink = route('products.show', $product->slug) . '?ref=' . $referralCode;
                             // Ujumbe maalum wa WhatsApp unaobeba jina, bei na link ya kipekee
-                            $whatsappMessage = "🔥 *{$product->name}*\n💰 Bei: Tsh " . number_format($product->price) . "\n\nPata maelezo kamili na uagize hapa:\n" . $productRefLink;
+                            $whatsappMessage = "🔥 *{$product->name}*\n💰 Bei: Tsh " . number_format($product->final_price) . "\n\nPata maelezo kamili na uagize hapa:\n" . $productRefLink;
                             $whatsappUrl = "https://api.whatsapp.com/send?text=" . urlencode($whatsappMessage);
                         @endphp
 
@@ -82,9 +82,14 @@
                             </div>
 
                             {{-- Kitufe cha Kushiriki Moja kwa Moja WhatsApp --}}
-                            <a href="{{ $whatsappUrl }}" target="_blank" class="btn btn-success btn-sm btn-block">
-                                <i class="fab fa-whatsapp"></i> Shiriki WhatsApp moja kwa moja
-                            </a>
+                            @php $image = $product->images->first(); @endphp
+
+                                <button type="button" class="btn btn-success btn-sm btn-block js-share"
+                                        data-text="{{ $whatsappMessage }}"
+                                        data-url="{{ $whatsappUrl }}"
+                                        data-image="{{ $image ? asset('storage/' . $image->image) : '' }}">
+                                    <i class="fab fa-whatsapp"></i> Shiriki WhatsApp moja kwa moja
+                                </button>
                         </div>
                     </div>
                 </div>
@@ -112,5 +117,35 @@ function copyToClipboard(elementId) {
     navigator.clipboard.writeText(copyText.value);
     alert("✅ Link ya bidhaa imekopiwa kikamilifu!");
 }
+
+const shareFiles = new Map();
+
+document.querySelectorAll('.js-share').forEach(btn => {
+    btn.addEventListener('click', async () => {
+        const { text, url, image } = btn.dataset;
+        const textOnly = () => location.href = url;
+
+        if (!image || !navigator.canShare) return textOnly();
+
+        try {
+            if (!shareFiles.has(image)) {
+                const res = await fetch(image);
+                if (!res.ok) throw new Error('Picha haipatikani');
+                const blob = await res.blob();
+                const ext = blob.type.split('/')[1] || 'jpg';
+                shareFiles.set(image, new File([blob], 'bidhaa.' + ext, { type: blob.type }));
+            }
+
+            const data = { files: [shareFiles.get(image)], text };
+            if (!navigator.canShare(data)) return textOnly();
+
+            await navigator.share(data);
+        } catch (e) {
+            if (e.name === 'AbortError') return;
+            if (e.name === 'NotAllowedError') return alert('Bonyeza tena kutuma.');
+            textOnly();
+        }
+    });
+});
 </script>
 @endsection

@@ -120,7 +120,6 @@ Route::post('/cart/add', [CartController::class, 'add'])->name('cart.add');
 Route::delete('/cart/remove/{id}', [CartController::class, 'remove'])->name('cart.remove');
 
 Route::get('/checkout', [CheckoutController::class, 'index'])->name('checkout');
-Route::post('/orders', [OrderController::class, 'store'])->name('orders.store');
 Route::get('/orders/success/{id}', [OrderController::class, 'success'])->name('orders.success');
 
 // Route ya kurudia malipo ya order ambayo haijalipwa

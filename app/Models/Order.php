@@ -95,6 +95,7 @@ class Order extends Model
 
     public function hideVendorDetails(): static
 {
+    
     $own = 0;
     foreach ($this->items as $item) {
         if (!$item->product?->isVendorProduct()) {
@@ -102,11 +103,12 @@ class Order extends Model
             continue;
         }
         $item->setRelation('product', (new Product)->forceFill([
-            'name' => 'Mzigo wa Vendor', 'weight' => $item->product->weight,
+            'name' => 'Mzigo wa Vendor', 'weight' => $item->product->formatted_weight,
         ]));
         $item->forceFill(['price' => 0, 'total' => 0, 'hatch_date' => null]);
     }
 
     return $this->forceFill(['subtotal' => $own, 'total' => $own + $this->delivery_fee]);
 }
+
 }

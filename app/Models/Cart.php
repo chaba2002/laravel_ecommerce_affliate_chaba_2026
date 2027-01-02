@@ -17,4 +17,21 @@ class Cart extends Model
     {
         return $this->hasMany(CartItem::class); 
     }
+
+    public function syncPrices(): void
+{
+    $this->loadMissing('items.product.owner');
+
+    foreach ($this->items as $item) {
+        if (!$item->product) {
+            continue;
+        }
+
+        $item->price = $item->product->final_price;
+
+        if ($item->isDirty('price')) {
+            $item->save();
+        }
+    }
+}
 }

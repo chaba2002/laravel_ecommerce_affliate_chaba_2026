@@ -99,21 +99,21 @@
                 </p>
             @endif
 
-            {{-- Bei --}}
-            <div class="flex flex-wrap items-baseline gap-1 mb-2">
-                @if($product->discount_price && $product->discount_price < $product->price)
-                    <span class="text-sm sm:text-lg font-bold text-red-600">
-                        Tsh {{ number_format($product->discount_price, 0) }}
-                    </span>
-                    <span class="text-[10px] sm:text-xs line-through text-gray-400">
-                        {{ number_format($product->price, 0) }}
-                    </span>
-                @else
-                    <span class="text-sm sm:text-lg font-bold text-gray-800">
-                        Tsh {{ number_format($product->price, 0) }}
-                    </span>
-                @endif
-            </div>
+        {{-- Bei --}}
+        <div class="flex flex-wrap items-baseline gap-1 mb-2">
+            @if($product->base_price < (float) $product->price)
+                <span class="text-sm sm:text-lg font-bold text-red-600">
+                    Tsh {{ number_format($product->final_price) }}
+                </span>
+                <span class="text-[10px] sm:text-xs line-through text-gray-400">
+                    {{ number_format($product->original_final_price) }}
+                </span>
+            @else
+                <span class="text-sm sm:text-lg font-bold text-gray-800">
+                    Tsh {{ number_format($product->final_price) }}
+                </span>
+            @endif
+        </div>
 
             @if($product->display_description || $product->description)
                 <p class="hidden sm:block text-xs text-gray-600 mb-3 line-clamp-2">

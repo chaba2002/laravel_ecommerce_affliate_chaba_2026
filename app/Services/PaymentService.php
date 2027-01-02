@@ -264,9 +264,18 @@ public function handleClickPesaCallback(Request $request): array
         if ($order->commissions()->exists()) {
             return;
         }
+        $rate  = (float) (\App\Models\Setting::where('key', 'commission_rate')->value('value') ?? 10);
+        $share = (float) (\App\Models\Setting::where('key', 'affiliate_share_rate')->value('value') ?? 50);
 
-        $commissionRate = (float) (\App\Models\Setting::where('key', 'commission_rate')->value('value') ?? 10);
-        $amount = round(($order->subtotal * $commissionRate) / 100, 2); // bila usafiri
+
+      $order->loadMissing('items');
+
+        $amount = round($order->items->sum(fn ($item) => $item->vendor_price === null
+            ? $item->price * $item->quantity * $rate / 100                            // bidhaa ya admin
+            : ($item->price - $item->vendor_price) * $item->quantity * $share / 100   // bidhaa ya vendor
+        ), 2);
+
+        $commissionRate = $order->subtotal > 0 ? round($amount / $order->subtotal * 100, 2) :
 
         Commission::create([
             'affiliate_id' => $order->affiliate_id,

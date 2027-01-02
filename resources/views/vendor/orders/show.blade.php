@@ -90,8 +90,8 @@
                                     </td>
                                     <td>{{ $item->product->name }}</td>
                                     <td>{{ $item->quantity }}</td>
-                                    <td>TZS {{ number_format($item->price, 2) }}</td>
-                                    <td>TZS {{ number_format($item->price * $item->quantity, 2) }}</td>
+                                    <td>TZS {{ number_format($item->vendor_price ?? $item->price, 2) }}</td>
+                                    <td>TZS {{ number_format(($item->vendor_price ?? $item->price) * $item->quantity, 2) }}</td>
                                 </tr>
                             @endif
                         @endforeach

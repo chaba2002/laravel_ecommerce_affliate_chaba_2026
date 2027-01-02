@@ -9,13 +9,14 @@ use App\Models\ProductImage;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class ProductController extends Controller
 {
     public function index()
     {
         // Inaonyesha bidhaa za huyu vendor pekee aliyelogin kwa sasa
-        $products = Product::where('user_id', auth()->id())->with(['category', 'images'])->latest()->paginate(15);
+        $products = Product::where('user_id', auth()->id())->with(['category','owner', 'images'])->latest()->paginate(15);
         
         return view('vendor.products.index', compact('products'));
     }
@@ -32,13 +33,12 @@ class ProductController extends Controller
     public function store(Request $request)
     {
         \Illuminate\Support\Facades\Log::info('Jaribio la kuongeza bidhaa limeanza na data hizi:', $request->all());
-
-        try {
             $request->validate([
                 'name'               => 'required|string|max:255',
                 'name_en'            => 'nullable|string|max:255',
                 'category_id'        => 'required|exists:categories,id',
                 'price'              => 'required|numeric|min:0',
+                'parent_id'      => ['nullable', Rule::exists('products', 'id')->where('user_id', auth()->id())],
                 'discount_price'     => 'nullable|numeric|min:0',
                 'stock'              => 'required|integer|min:0',
                 'hatch_date'         => 'nullable|date',
@@ -49,6 +49,8 @@ class ProductController extends Controller
                 'description_en'     => 'nullable|string',
                 'images.*'           => 'image|mimes:jpeg,png,jpg,webp|max:2048',
             ]);
+        try {
+            
 
             \Illuminate\Support\Facades\Log::info('Validation imepita vizuri.');
 
@@ -131,6 +133,7 @@ class ProductController extends Controller
             'name_en'            => 'nullable|string|max:255',
             'category_id'        => 'required|exists:categories,id',
             'price'              => 'required|numeric|min:0',
+            'parent_id'      => ['nullable', Rule::exists('products', 'id')->where('user_id', auth()->id())],
             'discount_price'     => 'nullable|numeric|min:0',
             'stock'              => 'required|integer|min:0',
             'hatch_date'         => 'nullable|date',

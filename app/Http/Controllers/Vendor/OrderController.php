@@ -48,7 +48,7 @@ class OrderController extends Controller
             ->filter(fn ($item) => (int) ($item->product?->user_id) === $vendorId)
             ->values();
 
-        $sum = (float) $mine->sum(fn ($item) => (float) $item->price * (int) $item->quantity);
+        $sum = (float) $mine->sum(fn ($item) => (float) ($item->vendor_price ?? $item->price) * (int) $item->quantity);
 
         $order->setRelation('items', $mine);
         $order->setAttribute('delivery_fee', 0);

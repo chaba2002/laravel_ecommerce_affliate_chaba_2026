@@ -21,18 +21,18 @@
         </div>
     </div>
 
-    <!-- Makato ya Mfumo -->
-    <div class="col-lg-4 col-12">
-        <div class="small-box bg-danger">
-            <div class="inner">
-                <h3>Tsh {{ number_format($platformFee ?? 0) }}</h3>
-                <p>Makato ya Mfumo (10%)</p>
-            </div>
-            <div class="icon">
-                <i class="fas fa-percentage"></i>
-            </div>
+ <!-- Pesa Ulizoomba -->
+<div class="col-lg-4 col-12">
+    <div class="small-box bg-warning">
+        <div class="inner">
+            <h3>Tsh {{ number_format($reserved ?? 0) }}</h3>
+            <p>Ulizotoa na Zinazosubiri</p>
+        </div>
+        <div class="icon">
+            <i class="fas fa-clock"></i>
         </div>
     </div>
+</div>
 
     <!-- Salio Halisi -->
     <div class="col-lg-4 col-12">

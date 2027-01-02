@@ -2,6 +2,7 @@
 
 namespace App\Models;
 use Illuminate\Support\Facades\Storage;
+use App\Models\Setting;
 use App\Models\ProductImage;
 
 use Illuminate\Database\Eloquent\Model;
@@ -21,6 +22,7 @@ class Product extends Model
         'description_en',
         'price',
         'discount_price',
+        'product_attributes',
         'stock',
         'sku',
         'unit',
@@ -40,8 +42,7 @@ class Product extends Model
         'featured' => 'boolean',
         'hatch_date' => 'date',
         'chick_age_days' => 'integer',
-        'free_delivery' => 'boolean',
-        'average_weight' => 'decimal:2'
+        'free_delivery' => 'boolean'
     ];
 
     protected $appends = ['display_name', 'display_description', 'video_url'];
@@ -149,8 +150,43 @@ class Product extends Model
         : $trim($grams / 1000, 2) . ' kg';
 }
 
-public function owner() { return $this->belongsTo(User::class, 'user_id'); }
+         public function owner()
+    { 
+        return $this->belongsTo(User::class, 'user_id');
+    }
 
-public function isVendorProduct(): bool { return (bool) $this->owner?->hasRole('vendor'); }
+        public function isVendorProduct(): bool 
+    { 
+    return (bool) $this->owner?->hasRole('vendor'); 
+    }
+
+        public function getBasePriceAttribute(): float
+    {
+        $discount = (float) $this->discount_price;
+
+        return $discount > 0 && $discount < (float) $this->price ? $discount : (float) $this->price;
+    }
+
+        public function withMarkup(float $amount): float
+    {
+        if (!$this->isVendorProduct()) {
+            return $amount;
+        }
+
+        $markup = (float) (Setting::where('key', 'vendor_markup_rate')->value('value') ?? 10);
+
+        return round($amount * (1 + $markup / 100));
+    }
+
+        public function getFinalPriceAttribute(): float
+    {
+        return $this->withMarkup($this->base_price);
+    }
+
+    // Bei ya kabla ya punguzo (ile inayokatwa mstari)
+        public function getOriginalFinalPriceAttribute(): float
+    {
+        return $this->withMarkup((float) $this->price);
+    }
 
 }

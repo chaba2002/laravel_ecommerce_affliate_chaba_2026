@@ -14,6 +14,7 @@ class CartController extends Controller
     {
         $cart = $this->getCart();
         $cart->load('items.product');
+        $cart->syncPrices();
 
         $deliveryFee = (float) (optional(Setting::where('key', 'delivery_fee')->first())->value ?? 0);
 
@@ -53,7 +54,7 @@ class CartController extends Controller
             );
         }
 
-        $effectivePrice = $product->discount_price ?? $product->price;
+        $effectivePrice = $product->final_price;
 
         if ($existingItem) {
             $existingItem->update([

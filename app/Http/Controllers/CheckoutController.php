@@ -62,6 +62,7 @@ class CheckoutController extends Controller
         }
 
         $cart->load('items.product.category');
+        $cart->syncPrices();
 
         $addresses     = auth()->check() ? auth()->user()->addresses : collect();
         $shippingRates = ShippingRate::all();
@@ -124,6 +125,7 @@ class CheckoutController extends Controller
         }
 
         $cart->load('items.product.category');
+        $cart->syncPrices();
 
         $phoneNumber = $this->formatPhoneNumber($request->phone);
         if (!$phoneNumber) {
@@ -218,7 +220,8 @@ class CheckoutController extends Controller
                         'total'                 => $item->quantity * $item->price,
                         'chick_age_at_purchase' => $product->age ?? $product->chick_age_days ?? null,
                         'hatch_date'            => $product->hatch_date ?? null,
-                        'item_specifications'   => $product->weight ?? null,
+                        'item_specifications' => $product->formatted_weight,
+                        'vendor_price' => $product->isVendorProduct() ? $product->base_price : null,
                     ]);
 
                     $product->decrement('stock', $item->quantity);
@@ -251,6 +254,7 @@ class CheckoutController extends Controller
         }
 
         $cart->load('items.product.category');
+        $cart->syncPrices();
 
         $needsShipping = $request->has('needs_shipping')
             ? filter_var($request->input('needs_shipping'), FILTER_VALIDATE_BOOLEAN)
