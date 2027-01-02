@@ -43,7 +43,7 @@ class PaymentService
         }
     }
 
-    public function initiateClickPesa(Order $order, string $phone): array
+    public function initiateClickPesa(Order $order, string $phone, ?string $reference = null): array
     {
         $cleanPhone = preg_replace('/[^0-9]/', '', $phone);
         if (str_starts_with($cleanPhone, '0')) {
@@ -60,6 +60,7 @@ class PaymentService
                 $cleanOrderRef = 'ORD' . $cleanOrderRef;
             }
             $cleanOrderRef = strtoupper(substr($cleanOrderRef, 0, 20));
+            $cleanOrderRef = $reference ?? $cleanOrderRef;
 
             // Hifadhi transaction_id inayolingana na ClickPesa Reference
             Payment::updateOrCreate(
@@ -136,7 +137,9 @@ public function handleClickPesaCallback(Request $request): array
     $order   = $payment?->order;
 
     if (!$order) {
-        $order = Order::whereRaw("REPLACE(order_number, '-', '') = ?", [$orderReference])->first();
+        $baseRef = preg_replace('/^(ORD[A-Z0-9]{8})R\d+$/', '$1', $orderReference);
+        $order = Order::whereRaw("REPLACE(order_number, '-', '') = ?", [$baseRef])->first();
+
     }
 
     if (!$order) {
@@ -218,6 +221,28 @@ public function handleClickPesaCallback(Request $request): array
 
     // 5. FAILED / CANCELLED
     if (in_array($status, ['failed', 'cancelled', 'canceled', 'rejected', 'expired'])) {
+        $base    = strtoupper(str_replace('-', '', $order->order_number));
+        $current = (string) Payment::where('order_id', $order->id)->value('transaction_id');
+
+        // Webhook ya jaribio la zamani isifute jaribio jipya
+        if (str_starts_with($current, $base) && $current !== $orderReference) {
+            return ['status' => 'pending', 'order_id' => $order->id];
+        }
+
+        $attempt  = $orderReference === $base ? 0 : (int) substr($orderReference, strlen($base) + 1);
+        $wrongPin = preg_match('/\bpin\b/i', (string) ($record['message'] ?? ''));
+
+        if ($wrongPin && $attempt < 2) {
+            if (!\Illuminate\Support\Facades\Cache::add("ussd-retry:{$orderReference}", 1, 3600)) {
+                return ['status' => 'pending', 'order_id' => $order->id];
+            }
+
+            $retry = $this->initiateClickPesa($order, $order->phone, $base . 'R' . ($attempt + 1));
+
+            if ($retry['status'] === 'success') {
+                return ['status' => 'pending', 'order_id' => $order->id];
+            }
+        }
         DB::transaction(function () use ($order) {
             $locked = Order::lockForUpdate()->find($order->id);
 
@@ -275,7 +300,7 @@ public function handleClickPesaCallback(Request $request): array
             : ($item->price - $item->vendor_price) * $item->quantity * $share / 100   // bidhaa ya vendor
         ), 2);
 
-        $commissionRate = $order->subtotal > 0 ? round($amount / $order->subtotal * 100, 2) :
+        $commissionRate = $order->subtotal > 0 ? round($amount / $order->subtotal * 100, 2) : 0;
 
         Commission::create([
             'affiliate_id' => $order->affiliate_id,
