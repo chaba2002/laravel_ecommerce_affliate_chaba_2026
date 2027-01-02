@@ -311,7 +311,7 @@
 
             <!-- Links za Haraka -->
             <div>
-                <h4 class="text-white font-semibold mb-4">{{ __('Links') }}</h4>
+                <h4 class="text-white font-semibold mb-4">{{ __('Ukurasa za Haraka') }}</h4>
                 <ul class="space-y-2 text-sm">
                     <li><a href="{{ route('welcome') }}" class="hover:text-green-500 transition">{{ __('Nyumbani') }}</a></li>
                     <li><a href="{{ route('products.index') }}" class="hover:text-green-500 transition">{{ __('Bidhaa') }}</a></li>

@@ -14,6 +14,7 @@
 
     $siteName = $parseSetting('site_name', 'Leafellow');
     $siteDesc = $parseSetting('site_description', 'Biashara ya mayai, kuku na vifaranga kwa ubora na bei nafuu.');
+    $accentColor = $settings['hero_color_from'] ?? '#16a34a';
 @endphp
 
 <!DOCTYPE html>
@@ -91,13 +92,29 @@
         }
 
         .left-content .brand-logo img {
-            max-height: 100px;
-            max-width: 100%;
+            width: 120px;
+            height: 120px;
+            border-radius: 9999px;
             object-fit: contain;
+            padding: 6px;
+            background: #ffffff;
+            border: 3px solid rgba(255, 255, 255, 0.85);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+        }
+
+        .left-content .brand-logo .logo-fallback {
+            width: 120px;
+            height: 120px;
+            border-radius: 9999px;
+            background: rgba(255, 255, 255, 0.15);
+            border: 3px solid rgba(255, 255, 255, 0.7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
         }
 
         .left-content .brand-logo i {
-            font-size: 64px;
+            font-size: 56px;
             color: white;
         }
 
@@ -165,7 +182,7 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            gap: 10px;
+            gap: 12px;
             margin-bottom: 32px;
         }
 
@@ -174,13 +191,25 @@
         }
 
         .mobile-logo .logo-icon {
-            width: 48px; height: 48px;
-            display: flex; align-items: center; justify-content: center;
+            width: 52px;
+            height: 52px;
+            border-radius: 9999px;
+            overflow: hidden;
+            background: #ffffff;
+            border: 2px solid {{ $accentColor }};
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.14);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
         }
 
         .mobile-logo .logo-icon img {
-            max-height: 48px;
+            width: 100%;
+            height: 100%;
+            border-radius: 9999px;
             object-fit: contain;
+            padding: 3px;
         }
 
         .mobile-logo span {
@@ -240,8 +269,8 @@
         }
 
         .input-wrap input:focus {
-            border-color: {{ $settings['hero_color_from'] ?? '#16a34a' }};
-            box-shadow: 0 0 0 3px {{ ($settings['hero_color_from'] ?? '#16a34a') }}22;
+            border-color: {{ $accentColor }};
+            box-shadow: 0 0 0 3px {{ $accentColor }}22;
             background: white;
         }
 
@@ -273,7 +302,7 @@
 
         .remember-row a {
             font-size: 14px;
-            color: {{ $settings['hero_color_from'] ?? '#16a34a' }};
+            color: {{ $accentColor }};
             text-decoration: none;
             font-weight: 500;
         }
@@ -309,7 +338,7 @@
         }
 
         .register-link a {
-            color: {{ $settings['hero_color_from'] ?? '#16a34a' }};
+            color: {{ $accentColor }};
             font-weight: 600;
             text-decoration: none;
         }
@@ -349,7 +378,9 @@
                 @if(!empty($settings['logo']))
                     <img src="{{ asset('storage/' . $settings['logo']) }}" alt="{{ $siteName }}">
                 @else
-                    <i class="fas fa-leaf"></i>
+                    <div class="logo-fallback">
+                        <i class="fas fa-leaf"></i>
+                    </div>
                 @endif
             </div>
             <h1>{{ $siteName }}</h1>
@@ -386,7 +417,7 @@
                     @if(!empty($settings['logo']))
                         <img src="{{ asset('storage/' . $settings['logo']) }}" alt="logo">
                     @else
-                        <i class="fas fa-leaf" style="font-size: 28px; color: {{ $settings['hero_color_from'] ?? '#16a34a' }}"></i>
+                        <i class="fas fa-leaf" style="font-size: 26px; color: {{ $accentColor }}"></i>
                     @endif
                 </div>
                 <span>{{ $siteName }}</span>
