@@ -1,13 +1,16 @@
 @extends('layouts.app')
 
-@section('title', ($product->display_name ?? $product->name) . ' - Leafellow')
+@section('title', ($product->display_name ?? $product->name) . ' - Rode Poultry')
 
 @section('meta')
     @php
         $productImg = ($product->images?->first()) ? Storage::url($product->images->first()->image) : asset('images/placeholder.jpg');
         $prodTitle = ($product->display_name ?? $product->name) . ' - Tsh ' . number_format($product->final_price);
-        $prodDesc = Str::limit(strip_tags($product->display_description ?? $product->description), 120);
-        $prodImageUrl = url($productImg);
+        $prodDesc = Str::limit(strip_tags((string) ($product->display_description ?: $product->description)), 120)
+        ?: 'Agiza ' . ($product->display_name ?? $product->name) . ' kutoka Rode Poultry Tanzania.';
+        $prodImageUrl = $product->images?->first()
+    ? \App\Support\OgImage::url($product->images->first()->image)
+    : asset('images/placeholder.jpg');
     @endphp
 
     <meta name="description" content="{{ $prodDesc }}">
